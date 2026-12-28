@@ -82,6 +82,10 @@
   .frame .guide{position:absolute;inset:8% 6%;border:3px dashed rgba(255,255,255,.7);border-radius:12px;pointer-events:none}
   .frame .guide.face{inset:10% 25%;border-radius:50%}
   .note{font-size:14px;color:var(--muted)}
+  .bk{border:2px solid var(--bad);background:#fef2f2;border-radius:14px;padding:16px 18px;margin-bottom:16px;text-align:center}
+  .bk b{display:block;color:var(--bad);font-size:19px} .bk p{margin:4px 0 12px}
+  .bk .btn{font-size:19px;padding:16px 28px} .bk .two{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .bk.wait{border-color:var(--accent);background:#fffbeb} .bk.wait b{color:var(--ink)}
   .center{text-align:center}
   .big-ok{font-size:64px;color:var(--ok);line-height:1}
   .hidden{display:none!important}
@@ -145,6 +149,7 @@
   </header>
 
   <main>
+    <div id="bkBar" class="hidden" role="status"></div>
     <!-- ===================== NEW ENTRY WIZARD ===================== -->
     <section id="v-entry">
       <div class="steps" id="steps">
@@ -209,7 +214,7 @@
       </div>
       <div class="card">
         <h3 style="margin-top:0">Backup</h3>
-        <p class="note">Everything is stored only on this tablet. Take a backup every week and keep it safe (it contains Aadhaar copies).</p>
+        <p class="note">Everything is stored only on this tablet. Take a backup after every new entry and keep a copy in the PG's Google Drive (it contains Aadhaar copies).</p>
         <div class="actions" style="justify-content:flex-start">
           <button class="btn ghost" id="exportBtn">⬇ Download backup</button>
           <button class="btn ghost" id="csvBtn">⬇ Register as Excel (CSV)</button>
@@ -379,6 +384,49 @@ const getEntry = id => tx('readonly', s => s.get(id));
 const delEntry = id => tx('readwrite', s => s.delete(id));
 if (navigator.storage?.persist) navigator.storage.persist();
 
+/* ---------------- "not backed up" warning ----------------
+   { entryId: time of last change } for entries that are not in a backup file yet. */
+const BKEY = 'primestay.unbacked.v1';
+let unbacked = JSON.parse(localStorage.getItem(BKEY) || 'null');
+const saveUnbacked = () => localStorage.setItem(BKEY, JSON.stringify(unbacked));
+const markUnbacked = id => { (unbacked ??= {})[id] = Date.now(); saveUnbacked(); renderBk(); };
+let bkPending = null; // what the last downloaded file holds, until the receptionist confirms it was saved
+async function initUnbacked() {
+  if (!unbacked) { // first run of this version: nothing is known to be backed up
+    const all = await allEntries(); unbacked ??= {};
+    for (const e of all) unbacked[e.id] ??= e.created;
+    saveUnbacked();
+  }
+  renderBk();
+}
+function renderBk() {
+  const el = $('#bkBar'), n = Object.keys(unbacked || {}).length;
+  const busy = !$('#v-pin').classList.contains('hidden') || (!$('#v-entry').classList.contains('hidden') && step > 1 && step < 5);
+  el.className = (!n && !bkPending) || busy ? 'hidden' : bkPending ? 'bk wait' : 'bk';
+  if (bkPending) {
+    el.innerHTML = `<b>Is the backup file saved?</b><p>Look for <strong>${bkPending.name}</strong> in Downloads. Then share it to the PG's Google Drive.</p>
+      <div class="two"><button class="btn" id="bkYes">✓ Yes, it is saved</button><button class="btn ghost" id="bkAgain">Try again</button></div>`;
+    $('#bkYes').onclick = () => {
+      for (const [id, t] of Object.entries(bkPending.had)) if (unbacked[id] === t) delete unbacked[id];
+      saveUnbacked(); bkPending = null; renderBk();
+    };
+    $('#bkAgain').onclick = backupNow;
+  } else {
+    el.innerHTML = `<b>⚠ ${n} ${n === 1 ? 'entry' : 'entries'} not backed up</b><p>If this tablet or Chrome is cleared, ${n === 1 ? 'it' : 'they'} will be lost.</p>
+      <button class="btn warn" id="bkNow">⬇ Back up now</button>`;
+    $('#bkNow').onclick = backupNow;
+  }
+}
+async function backupNow() {
+  try {
+    const had = { ...unbacked }, all = await allEntries();
+    const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    const name = `primestay-backup-${today()}-${hm}.json`;
+    download(name, new Blob([JSON.stringify({ app: 'primestay', v: 1, settings, entries: all })], { type: 'application/json' }));
+    bkPending = { had, name }; renderBk(); window.scrollTo(0, 0);
+  } catch (err) { alert('Backup failed: ' + err.message); }
+}
+
 /* ---------------- form fields ---------------- */
 const PAY_MODES = ['UPI / QR code', 'Bank account transfer', 'Debit card', 'Credit card', 'Cash'];
 const FIELDS = [
@@ -438,6 +486,7 @@ function go(n) {
   $$('#steps div').forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''; });
   $('#steps').classList.toggle('hidden', n === 5);
   if (n === 4) { renderSummary(); requestAnimationFrame(() => { padOcc.fit(); padMgr.fit(); }); }
+  renderBk();
   window.scrollTo(0, 0);
 }
 $('#agree').onchange = e => $('#next1').disabled = !e.target.checked;
@@ -501,7 +550,7 @@ $('#saveBtn').onclick = async () => {
       sigMgrAt: padMgr.isEmpty() ? null : Date.now(), terms: settings.terms, decl: settings.decl,
       pg: { name: settings.name, phone: settings.phone, addr: settings.addr, email: settings.email },
     };
-    await putEntry(e);
+    await putEntry(e); markUnbacked(e.id);
     cur.id = e.id; lastSaved = e;
     $('#doneTitle').textContent = `Entry ${e.no} saved`;
     $('#doneSub').textContent = `${e.data.name} · Room ${e.data.room}`;
@@ -988,7 +1037,7 @@ async function renderRegister() {
   $$('[data-print]').forEach(b => b.onclick = async () => printEntry(await getEntry(b.dataset.print)));
   $$('[data-del]').forEach(b => b.onclick = async () => {
     const e = await getEntry(b.dataset.del);
-    if (confirm(`Delete ${e.no} — ${e.data.name}? This removes the photo, Aadhaar and signature from this tablet and cannot be undone.`)) { await delEntry(e.id); renderRegister(); }
+    if (confirm(`Delete ${e.no} — ${e.data.name}? This removes the photo, Aadhaar and signature from this tablet and cannot be undone.`)) { await delEntry(e.id); delete unbacked?.[e.id]; saveUnbacked(); renderBk(); renderRegister(); }
   });
   $$('[data-sign]').forEach(b => b.onclick = () => mgrSign(b.dataset.sign));
   $$('[data-wa]').forEach(b => b.onclick = async () => waSheet(await getEntry(b.dataset.wa)));
@@ -1007,7 +1056,7 @@ function mgrSign(id) {
   m.querySelector('[data-c]').onclick = () => p.clear();
   m.querySelector('[data-s]').onclick = async () => {
     if (p.isEmpty()) return alert('Please sign first.');
-    const e = await getEntry(id); e.sigMgr = p.data(); e.sigMgrAt = Date.now(); await putEntry(e);
+    const e = await getEntry(id); e.sigMgr = p.data(); e.sigMgrAt = Date.now(); await putEntry(e); markUnbacked(id);
     m.remove(); renderRegister();
   };
 }
@@ -1016,10 +1065,7 @@ function download(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-$('#exportBtn').onclick = async () => {
-  const all = await allEntries();
-  download(`primestay-backup-${today()}.json`, new Blob([JSON.stringify({ app: 'primestay', v: 1, settings, entries: all })], { type: 'application/json' }));
-};
+$('#exportBtn').onclick = backupNow;
 $('#csvBtn').onclick = async () => {
   const all = await allEntries();
   const cols = ['no', ...FIELDS.map(f => f.k)], head = ['Entry', ...FIELDS.map(f => f.l)];
@@ -1062,6 +1108,7 @@ function show(view) {
   if (view === 'register') renderRegister();
   if (view === 'settings') loadSettingsView();
   if (view === 'pin') { $('#pinIn').value = ''; setTimeout(() => $('#pinIn').focus(), 50); }
+  renderBk();
   if (view === 'entry') unlocked = false; // lock again when the tab goes back to a resident
 }
 $$('.bar nav button').forEach(b => b.onclick = () => {
@@ -1072,7 +1119,7 @@ $$('.bar nav button').forEach(b => b.onclick = () => {
 $('#pinGo').onclick = () => { if ($('#pinIn').value === settings.pin) { unlocked = true; show(wantView); } else { alert('Wrong PIN'); $('#pinIn').value = ''; } };
 $('#pinIn').onkeydown = e => { if (e.key === 'Enter') $('#pinGo').click(); };
 
-applyBrand(); newEntry(); show('entry');
+applyBrand(); newEntry(); show('entry'); initUnbacked();
 })();
 </script>
 </body>
