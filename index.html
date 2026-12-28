@@ -246,6 +246,21 @@
           <button class="btn" id="sSave">Save settings</button>
         </div>
       </div>
+      <div class="card">
+        <h3 style="margin-top:0">Telegram alerts</h3>
+        <p class="note">Sends a Telegram message for every new entry: entry no., name, room, entry time, joining date, advance and rent. Aadhaar, photos and signatures are never sent.</p>
+        <p id="tgStatus" role="status" style="font-weight:600"></p>
+        <div id="tgOff">
+          <label class="f">Bot token from @BotFather<input id="tgToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="paste the token here"></label>
+          <p class="note">First add the bot to your private group and send <strong>/start</strong> in that group. The token stays on this tablet and is not put in backup files.</p>
+          <div class="actions" style="justify-content:flex-start"><button class="btn" id="tgConnect">Connect</button></div>
+          <div id="tgChats"></div>
+        </div>
+        <div id="tgOn" class="actions" style="justify-content:flex-start">
+          <button class="btn" id="tgTest">Send test message</button>
+          <button class="btn ghost" id="tgStop">Disconnect</button>
+        </div>
+      </div>
     </section>
 
     <section id="v-pin" class="hidden">
@@ -295,6 +310,7 @@ const WM_TAG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfMAAAAoCAYAAADqgR
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const firstRentDue = iso => { if (!iso) return ''; const [y, m] = iso.split('-').map(Number); const n = new Date(Date.UTC(y, m, 5)); return n.toISOString().slice(0, 10); };
+const fmtTime = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'), h = d.getHours(); return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}, ${h % 12 || 12}:${p(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
 const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}-${m}-${y}`; };
 
 /* ---------------- default rules (edit in Settings) ---------------- */
@@ -552,7 +568,7 @@ $('#saveBtn').onclick = async () => {
       sigMgrAt: padMgr.isEmpty() ? null : Date.now(), terms: settings.terms, decl: settings.decl,
       pg: { name: settings.name, phone: settings.phone, addr: settings.addr, email: settings.email },
     };
-    await putEntry(e); markUnbacked(e.id);
+    await putEntry(e); markUnbacked(e.id); tgAlert(e);
     cur.id = e.id; lastSaved = e;
     $('#doneTitle').textContent = `Entry ${e.no} saved`;
     $('#doneSub').textContent = `${e.data.name} · Room ${e.data.room}`;
@@ -1028,7 +1044,7 @@ async function renderRegister() {
     <div class="row">
       <img src="${e.shots.photo || ''}" alt="">
       <div class="who"><b>${esc(e.data.name)}</b>${e.sigMgr ? '<span class="tag ok">signed</span>' : '<span class="tag">manager to sign</span>'}
-        <small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)} · joined ${fmtDate(e.data.doj)}</small></div>
+        <small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)} · joined ${fmtDate(e.data.doj)}<br>Entry time: ${fmtTime(e.created)}</small></div>
       <div class="btns">
         ${e.sigMgr ? '' : `<button class="btn small" data-sign="${e.id}">Sign</button>`}
         <button class="btn wa small" data-wa="${e.id}">WhatsApp</button>
@@ -1090,7 +1106,82 @@ $('#importIn').onchange = async ev => {
 function loadSettingsView() {
   $('#sName').value = settings.name; $('#sPhone').value = settings.phone; $('#sEmail').value = settings.email || ''; $('#sAddr').value = settings.addr;
   $('#sPin').value = settings.pin; $('#sSeq').value = settings.seq; $('#sTerms').value = settings.terms; $('#sDecl').value = settings.decl;
+  renderTg();
 }
+/* ---------------- Telegram alerts ----------------
+   Kept apart from `settings` so the bot token never goes into a backup file.
+   Messages wait in `queue` until Telegram accepts them, so entries made without internet are sent later. */
+const TKEY = 'primestay.telegram.v1';
+const tg = Object.assign({ token: '', chat: null, title: '', queue: [], err: '' }, JSON.parse(localStorage.getItem(TKEY) || '{}'));
+const saveTg = () => localStorage.setItem(TKEY, JSON.stringify(tg));
+async function tgCall(method, params = {}, token = tg.token) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  let j;
+  try { j = await (await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', body: new URLSearchParams(params), signal: ctl.signal })).json(); }
+  catch { throw Object.assign(new Error('No internet, or Telegram did not answer'), { offline: true }); }
+  finally { clearTimeout(t); }
+  if (j.ok) return j.result;
+  const code = j.error_code, bad = code === 401 || code === 404;
+  throw Object.assign(new Error(bad ? 'The bot token is not correct' : code === 403 ? 'The bot was removed from the group' : j.description || 'Telegram error'), { moved: j.parameters?.migrate_to_chat_id });
+}
+const tgText = e => { const d = e.data; return `🏠 New entry ${e.no}\n${d.name} · Room ${d.room}\nEntry time: ${fmtTime(e.created)}\nJoining date: ${fmtDate(d.doj)}\nAdvance: Rs. ${d.advance} · ${d.advanceMode}\nMonthly rent: Rs. ${d.rent}`; };
+function tgAlert(e) { // must never stop an entry from being saved
+  try { if (!tg.chat) return; tg.queue.push(tgText(e)); saveTg(); tgFlush(); } catch (err) { console.warn(err); }
+}
+let tgBusy = false;
+async function tgFlush() {
+  if (tgBusy || !tg.chat || !tg.queue.length) return;
+  tgBusy = true;
+  try {
+    while (tg.chat && tg.queue.length) {
+      const chat = tg.chat;
+      try { await tgCall('sendMessage', { chat_id: chat, text: tg.queue[0] }); }
+      catch (err) { if (!err.moved) throw err; tg.chat = err.moved; saveTg(); continue; } // the group was upgraded and has a new id
+      if (tg.chat !== chat) break; // disconnected meanwhile
+      tg.queue.shift(); tg.err = ''; saveTg();
+    }
+  } catch (err) { tg.err = err.message; saveTg(); }
+  finally { tgBusy = false; renderTg(); }
+}
+window.addEventListener('online', tgFlush);
+setInterval(tgFlush, 60000);
+function renderTg() {
+  const on = !!tg.chat, n = tg.queue.length, el = $('#tgStatus');
+  $('#tgOff').classList.toggle('hidden', on); $('#tgOn').classList.toggle('hidden', !on);
+  el.textContent = !on ? 'Not connected' : n ? `⚠ ${n} ${n === 1 ? 'message' : 'messages'} waiting to be sent to ${tg.title}. ${tg.err}` : `✓ Connected to ${tg.title}`;
+  el.style.color = !on ? 'var(--muted)' : n ? 'var(--bad)' : 'var(--ok)';
+}
+$('#tgConnect').onclick = async () => {
+  const token = $('#tgToken').value.trim(), btn = $('#tgConnect'), box = $('#tgChats');
+  if (!/^\d+:[\w-]{30,}$/.test(token)) return alert('Please paste the full bot token from @BotFather.');
+  btn.disabled = true; box.innerHTML = '';
+  try {
+    const me = await tgCall('getMe', {}, token), chats = new Map();
+    for (const u of await tgCall('getUpdates', {}, token)) {
+      const m = u.my_chat_member || u.message || u.channel_post, c = m?.chat; if (!c) continue;
+      if (['left', 'kicked'].includes(u.my_chat_member?.new_chat_member?.status) || u.message?.migrate_to_chat_id) chats.delete(c.id);
+      else chats.set(c.id, c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Chat');
+    }
+    if (!chats.size) { box.innerHTML = `<p class="note">The token is correct (@${esc(me.username)}), but no group was found. Add the bot to your group, send <strong>/start</strong> there, then tap Connect again.</p>`; return; }
+    box.innerHTML = '<p class="note"><strong>Where should the alerts go?</strong> Choose only your own group.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap"></div>';
+    for (const [id, title] of chats) {
+      const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = title;
+      b.onclick = () => { Object.assign(tg, { token, chat: id, title, queue: [], err: '' }); saveTg(); $('#tgToken').value = ''; box.innerHTML = ''; renderTg(); };
+      box.lastElementChild.append(b);
+    }
+  } catch (err) { alert('Could not connect: ' + err.message); }
+  finally { btn.disabled = false; }
+};
+$('#tgTest').onclick = async () => {
+  const btn = $('#tgTest'); btn.disabled = true;
+  try { await tgCall('sendMessage', { chat_id: tg.chat, text: `✅ Prime Stay test message\n${fmtTime(Date.now())}` }); alert('Test message sent. Check Telegram.'); tgFlush(); }
+  catch (err) { alert('Not sent: ' + err.message); }
+  finally { btn.disabled = false; }
+};
+$('#tgStop').onclick = () => {
+  if (!confirm('Stop Telegram alerts and remove the bot token from this tablet?' + (tg.queue.length ? ` ${tg.queue.length} waiting message(s) will not be sent.` : ''))) return;
+  Object.assign(tg, { token: '', chat: null, title: '', queue: [], err: '' }); saveTg(); renderTg();
+};
 $('#sSave').onclick = () => {
   Object.assign(settings, {
     name: $('#sName').value.trim() || 'Prime Stay', phone: $('#sPhone').value.trim(), email: $('#sEmail').value.trim(), addr: $('#sAddr').value.trim(),
@@ -1121,7 +1212,7 @@ $$('.bar nav button').forEach(b => b.onclick = () => {
 $('#pinGo').onclick = () => { if ($('#pinIn').value === settings.pin) { unlocked = true; show(wantView); } else { alert('Wrong PIN'); $('#pinIn').value = ''; } };
 $('#pinIn').onkeydown = e => { if (e.key === 'Enter') $('#pinGo').click(); };
 
-applyBrand(); newEntry(); show('entry'); initUnbacked();
+applyBrand(); newEntry(); show('entry'); initUnbacked(); tgFlush();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); // opens without internet
 })();
 </script>
