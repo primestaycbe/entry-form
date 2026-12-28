@@ -1,0 +1,17 @@
+{
+  "id": "/entry-form/",
+  "name": "Prime Stay",
+  "short_name": "Prime Stay",
+  "description": "Resident entry form for Prime Stay Men's PG",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2b2f8f",
+  "theme_color": "#2b2f8f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
