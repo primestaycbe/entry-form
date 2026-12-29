@@ -70,7 +70,8 @@
   .row img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#e5e7eb}
   .row .who{flex:1} .row .who small{color:var(--muted);display:block}
   .row .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;margin-left:6px}
+  #regList .row{flex-wrap:wrap} #regList .who{min-width:260px} #regList .btns{flex-basis:100%;justify-content:flex-start;padding-left:68px}
+  .tag{display:inline-block;white-space:nowrap;font-weight:400;font-size:12px;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;margin-left:6px}
   .tag.ok{background:#dcfce7;color:#166534}
   .search{width:100%;padding:12px;border:1.5px solid #d1d5db;border-radius:10px;font:inherit;margin-bottom:6px}
   .modal{position:fixed;inset:0;background:rgba(10,12,30,.97);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
@@ -88,12 +89,29 @@
   .bk b{display:block;color:var(--bad);font-size:19px} .bk p{margin:4px 0 12px}
   .bk .btn{font-size:19px;padding:16px 28px} .bk .two{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .bk.wait{border-color:var(--accent);background:#fffbeb} .bk.wait b{color:var(--ink)}
+  .tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+  .tabs button{border:1.5px solid #d1d5db;background:#fff;color:#374151;border-radius:99px;padding:8px 16px;font-size:15px;font-weight:600}
+  .tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tag.out{background:#e5e7eb;color:#374151} .tag.due{background:#fee2e2;color:#991b1b}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tile{border:1.5px solid var(--line);border-radius:12px;padding:14px}
+  .tile b{display:block;font-size:25px;color:var(--navy);margin:2px 0} .tile small{color:var(--muted);display:block}
+  .tile.bad b{color:var(--bad)}
+  .mt{width:100%;border-collapse:collapse;font-size:15px} .mt th{text-align:left;color:var(--muted);font-weight:600;font-size:13px}
+  .mt td,.mt th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top} .mt .r{text-align:right;white-space:nowrap}
+  .mt tr.tot td{font-weight:800;border-top:2px solid var(--ink)} .mt tr.void td{text-decoration:line-through;color:#9ca3af}
+  .mt tr.void td:last-child{text-decoration:none}
+  .modal.sheet{justify-content:flex-start;overflow:auto} .sheet>.card{width:min(720px,100%);margin:auto}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .quick button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:8px;padding:6px 10px;font-size:14px}
+  .total{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:10px;background:#eef2ff;font-weight:800;font-size:19px;margin-top:14px}
+  .total.bad{background:#fef2f2;color:var(--bad)}
   .center{text-align:center}
   .big-ok{font-size:64px;color:var(--ok);line-height:1}
   .hidden{display:none!important}
   .pinbox{max-width:360px;margin:60px auto;text-align:center}
   .pinbox input{font-size:28px;text-align:center;letter-spacing:8px}
-  @media (max-width:640px){.grid{grid-template-columns:1fr}.bar nav button{padding:6px 9px;font-size:14px}.brand small{display:none}}
+  @media (max-width:640px){.tiles{grid-template-columns:1fr}.row{flex-wrap:wrap}.grid{grid-template-columns:1fr}.bar nav button{padding:6px 9px;font-size:14px}.brand small{display:none}}
 
   /* ---------- printable agreement ---------- */
   #print{display:none}
@@ -146,6 +164,7 @@
     <nav>
       <button data-go="entry" class="on">New entry</button>
       <button data-go="register">Register</button>
+      <button data-go="accounts">Accounts</button>
       <button data-go="settings">Settings</button>
     </nav>
   </header>
@@ -212,6 +231,7 @@
         <h2>Resident register</h2>
         <p class="sub" id="regCount"></p>
         <input class="search" id="regSearch" placeholder="Search entry no. (PS-001), name, room, mobile, bike no.">
+        <div class="tabs" id="regTabs"></div>
         <div id="regList"></div>
       </div>
       <div class="card">
@@ -225,6 +245,22 @@
       </div>
     </section>
 
+    <!-- ===================== ACCOUNTS ===================== -->
+    <section id="v-accounts" class="hidden">
+      <div class="card"><h2>Accounts</h2><p class="sub">As of today, from the entries on this tablet.</p><div class="tiles" id="acTiles"></div></div>
+      <div class="card"><h3 style="margin-top:0">⚡ Electricity</h3><p class="note">Enter the room's meter reading. The bill is shared equally and added to each resident's rent.</p>
+        <div id="acElec"></div><div class="actions" style="justify-content:flex-start"><button class="btn" id="elecBtn">+ Add room electricity</button></div></div>
+      <div class="card"><h3 style="margin-top:0">Rent not paid yet</h3><div id="acDue"></div></div>
+      <div class="card"><h3 style="margin-top:0" id="acPaidT">Paid</h3><div id="acPaid"></div></div>
+      <div class="card hidden" id="acBackCard"><h3 style="margin-top:0">Checked out, money not settled</h3><div id="acBack"></div></div>
+      <div class="card">
+        <h3 style="margin-top:0">Money in and out</h3>
+        <label class="f" style="max-width:260px">Month<input type="month" id="acMonth"></label>
+        <div id="acMoney"></div>
+        <div class="actions" style="justify-content:flex-start"><button class="btn ghost" id="acCsv">⬇ All money as Excel (CSV)</button></div>
+      </div>
+    </section>
+
     <!-- ===================== SETTINGS ===================== -->
     <section id="v-settings" class="hidden">
       <div class="card">
@@ -235,7 +271,7 @@
           <label class="f">Contact numbers<input id="sPhone" placeholder="98xxxxxxxx / 98xxxxxxxx"></label>
           <label class="f">E-mail<input id="sEmail" type="email"></label>
           <label class="f full">Address<input id="sAddr" placeholder="Door no, street, area, city – PIN"></label>
-          <label class="f">Manager PIN (locks Register &amp; Settings)<input id="sPin" inputmode="numeric" maxlength="6" placeholder="leave empty for no lock"></label>
+          <label class="f">Manager PIN (locks Register, Accounts &amp; Settings)<input id="sPin" inputmode="numeric" maxlength="6" placeholder="leave empty for no lock"></label>
           <label class="f">Next entry number<input id="sSeq" inputmode="numeric"></label>
           <label class="f full">Rules (a line starting with <code>#</code> is a heading; put <code>**</code> around words to make them bold; <code>{PG}</code> becomes the PG name; a line <code>---</code> starts a new page in the PDF)
             <textarea id="sTerms" rows="18" style="font-family:ui-monospace,Menlo,monospace;font-size:14px"></textarea></label>
@@ -399,6 +435,10 @@ async function tx(mode, fn) {
 const putEntry = e => tx('readwrite', s => s.put(e));
 const allEntries = async () => (await tx('readonly', s => s.getAll())).sort((a, b) => b.created - a.created);
 const getEntry = id => tx('readonly', s => s.get(id));
+const updateEntry = async (id, change) => { // rent, check-out and signature changes; `updated` lets a restore pick the newer copy
+  const e = await getEntry(id); if (!e) throw new Error('This entry is no longer on the tablet');
+  change(e); e.updated = Date.now(); await putEntry(e); markUnbacked(id); return e;
+};
 const delEntry = id => tx('readwrite', s => s.delete(id));
 if (navigator.storage?.persist) navigator.storage.persist();
 
@@ -1035,27 +1075,35 @@ function waSheet(e) {
 }
 
 /* ---------------- register ---------------- */
+let regTab = 'in';
 async function renderRegister() {
   const q = $('#regSearch').value.trim().toLowerCase();
   const all = await allEntries();
-  const list = all.filter(e => !q || [e.no, e.data.name, e.data.room, e.data.mobile, e.data.bikeNo].join(' ').toLowerCase().includes(q));
-  $('#regCount').textContent = `${all.length} resident${all.length === 1 ? '' : 's'} on this tablet`;
+  const out = all.filter(e => e.out).length, tabs = [['in', `Staying (${all.length - out})`], ['out', `Checked out (${out})`], ['all', `All (${all.length})`]];
+  $('#regTabs').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === regTab ? 'on' : ''}">${l}</button>`).join('');
+  $$('#regTabs button').forEach(b => b.onclick = () => { regTab = b.dataset.tab; renderRegister(); });
+  const list = all.filter(e => regTab === 'all' || !!e.out === (regTab === 'out')).filter(e => !q || [e.no, e.data.name, e.data.room, e.data.mobile, e.data.bikeNo].join(' ').toLowerCase().includes(q));
+  $('#regCount').textContent = `${all.length} resident${all.length === 1 ? '' : 's'} on this tablet · ${all.length - out} staying · ${out} checked out`;
   $('#regList').innerHTML = list.length ? list.map(e => `
     <div class="row">
       <img src="${e.shots.photo || ''}" alt="">
-      <div class="who"><b>${esc(e.data.name)}</b>${e.sigMgr ? '<span class="tag ok">signed</span>' : '<span class="tag">manager to sign</span>'}
-        <small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)} · joined ${fmtDate(e.data.doj)}<br>Entry time: ${fmtTime(e.created)}</small></div>
+      <div class="who"><b>${esc(e.data.name)}</b>${e.sigMgr ? '<span class="tag ok">signed</span>' : '<span class="tag">manager to sign</span>'}${statusTag(e)}
+        <small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)} · joined ${fmtDate(e.data.doj)}<br>Entry time: ${fmtTime(e.created)}${e.out ? `<br><b>Checked out ${fmtDate(e.out.date)}</b> · ${settleText(e)}` : ''}</small></div>
       <div class="btns">
         ${e.sigMgr ? '' : `<button class="btn small" data-sign="${e.id}">Sign</button>`}
+        <button class="btn small" data-acct="${e.id}">₹ Rent &amp; advance</button>
+        ${e.out ? '' : `<button class="btn ghost small" data-out="${e.id}">Check out</button>`}
         <button class="btn wa small" data-wa="${e.id}">WhatsApp</button>
         <button class="btn ghost small" data-print="${e.id}">🖨 Print</button>
         <button class="btn warn small" data-del="${e.id}">Delete</button>
       </div>
-    </div>`).join('') : '<p class="note">No entries yet.</p>';
+    </div>`).join('') : `<p class="note">${!all.length ? 'No entries yet.' : q ? 'Nothing found in this list. Try "All".' : regTab === 'out' ? 'Nobody has checked out yet.' : 'Nobody in this list.'}</p>`;
+  $$('#regList [data-acct]').forEach(b => b.onclick = () => acctSheet(b.dataset.acct));
+  $$('#regList [data-out]').forEach(b => b.onclick = () => outSheet(b.dataset.out));
   $$('[data-print]').forEach(b => b.onclick = async () => printEntry(await getEntry(b.dataset.print)));
   $$('[data-del]').forEach(b => b.onclick = async () => {
     const e = await getEntry(b.dataset.del);
-    if (confirm(`Delete ${e.no} — ${e.data.name}? This removes the photo, Aadhaar and signature from this tablet and cannot be undone.`)) { await delEntry(e.id); delete unbacked?.[e.id]; saveUnbacked(); renderBk(); renderRegister(); }
+    if (confirm(`Delete ${e.no} — ${e.data.name}? This removes the photo, Aadhaar, signature, rent payments and check-out record from this tablet and from Accounts, and cannot be undone.${e.out ? '' : '\n\nIf he is leaving, press Cancel and use "Check out" instead.'}`)) { await delEntry(e.id); delete unbacked?.[e.id]; saveUnbacked(); renderBk(); renderRegister(); }
   });
   $$('[data-sign]').forEach(b => b.onclick = () => mgrSign(b.dataset.sign));
   $$('[data-wa]').forEach(b => b.onclick = async () => waSheet(await getEntry(b.dataset.wa)));
@@ -1074,10 +1122,307 @@ function mgrSign(id) {
   m.querySelector('[data-c]').onclick = () => p.clear();
   m.querySelector('[data-s]').onclick = async () => {
     if (p.isEmpty()) return alert('Please sign first.');
-    const e = await getEntry(id); e.sigMgr = p.data(); e.sigMgrAt = Date.now(); await putEntry(e); markUnbacked(id);
+    await updateEntry(id, e => { e.sigMgr = p.data(); e.sigMgrAt = Date.now(); });
     m.remove(); renderRegister();
   };
 }
+
+/* ---------------- rent, advance and check-out ----------------
+   Kept inside the entry, so it is in every backup:
+   e.acct = { bills: { 'YYYY-MM': { rent, elec, late, meter: { open, close, rate, n } } }, pays: [{ id, ym, amt, mode, date, at, void }] }
+   e.out  = { date, unpaid, last, elec, early, damage, other, note, total, advance, refund, settle: { date, mode, amt, at } | null, at }
+   A bill is named by the month it is DUE in: the one due 05-02 is January's rent (rent is paid after the month). */
+const num = v => Math.round((Number(v) || 0) * 100) / 100;
+const rs = v => (v < 0 ? '−' : '') + '₹' + Math.abs(num(v)).toLocaleString('en-IN');
+const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const ymName = ym => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const pays = e => (e.acct?.pays || []).filter(p => !p.void);
+function billsOf(e, upto = e.out ? e.out.date : today()) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(e.data.doj || '')) return []; // one entry without a joining date must not stop the whole list
+  const last = upto.slice(0, 7), touched = [...Object.keys(e.acct?.bills || {}), ...pays(e).map(p => p.ym)], out = [];
+  const end = touched.reduce((a, b) => a > b ? a : b, last);
+  for (let ym = firstRentDue(e.data.doj).slice(0, 7); ym <= end; ym = ymAdd(ym, 1)) {
+    if (ym > last && !touched.includes(ym)) continue;
+    out.push(billOf(e, ym));
+  }
+  return out;
+}
+function billOf(e, ym) {
+  const b = e.acct?.bills?.[ym] || {}, rent = num(b.rent ?? e.data.rent), elec = num(b.elec), late = num(b.late);
+  const paid = num(pays(e).filter(p => p.ym === ym).reduce((t, p) => t + p.amt, 0)), total = num(rent + elec + late);
+  return { ym, rent, elec, late, meter: b.meter, noElec: !elec && !b.meter, total, paid, bal: num(total - paid), due: ym + '-05' };
+}
+const unpaidOf = (e, upto) => num(billsOf(e, upto).reduce((t, b) => t + b.bal, 0));
+const overdue = e => !e.out && billsOf(e).some(b => b.bal > 0 && b.due < today());
+const statusTag = e => e.out ? `<span class="tag out">checked out</span>${e.out.refund && !e.out.settle ? `<span class="tag due">${e.out.refund > 0 ? 'advance to return' : 'balance to collect'}</span>` : ''}` : overdue(e) ? '<span class="tag due">rent overdue</span>' : '';
+function settleText(e) {
+  const o = e.out; if (!o.refund) return 'nothing to return';
+  const what = o.refund > 0 ? 'Advance' : 'Balance', amt = rs(Math.abs(o.refund));
+  if (o.settle) return `${what} ${amt} ${o.refund > 0 ? 'returned' : 'collected'} on ${fmtDate(o.settle.date)} · ${esc(o.settle.mode)}`;
+  return `${what} ${amt} ${o.refund > 0 ? 'not returned yet' : 'still to collect'}`;
+}
+const refreshLists = () => { if (!$('#v-register').classList.contains('hidden')) renderRegister(); if (!$('#v-accounts').classList.contains('hidden')) renderAccounts(); };
+function sheet(html) {
+  const m = document.createElement('div'); m.className = 'modal sheet open'; m.innerHTML = `<div class="card">${html}</div>`;
+  document.body.append(m); const x = m.querySelector('[data-x]'); if (x) x.onclick = () => m.remove();
+  return m;
+}
+const modeOpts = `<option value="">— Select —</option>${PAY_MODES.map(o => `<option>${esc(o)}</option>`).join('')}`;
+const amtIn = (k, l, v = '', hint = '') => `<label class="f">${l}<input data-k="${k}" type="number" inputmode="decimal" min="0" step="any" value="${v}">${hint}</label>`;
+const val = (m, k) => m.querySelector(`[data-k=${k}]`).value.trim();
+const badAmt = (m, ks) => ks.some(k => { const el = m.querySelector(`[data-k=${k}]`); return el.validity.badInput || Number(el.value) < 0; });
+const goodDate = (d, from) => /^\d{4}-\d\d-\d\d$/.test(d) && d <= today() && (!from || d >= from);
+async function saving(btn, fn) { btn.disabled = true; try { await fn(); } catch (err) { alert('Could not save: ' + err.message); } finally { btn.disabled = false; } }
+
+async function acctSheet(id) {
+  const e = await getEntry(id), d = e.data, o = e.out, bills = billsOf(e).reverse(), all = [...(e.acct?.pays || [])].reverse();
+  const line = (l, v) => v ? `<tr><td>${l}</td><td class="r">− ${rs(v)}</td></tr>` : '';
+  const early = bills.length ? ymAdd(bills[0].ym, 1) : firstRentDue(d.doj || today()).slice(0, 7); // the next month that has no bill yet
+  const m = sheet(`<h2>${esc(d.name)}</h2><p class="sub">${esc(e.no)} · Room ${esc(d.room)} · ${esc(d.mobile)} · joined ${fmtDate(d.doj)}</p>
+    <dl class="summary"><dt>Advance paid</dt><dd>${rs(d.advance)} · ${esc(d.advanceMode)}</dd><dt>Monthly rent</dt><dd>${rs(d.rent)}</dd>
+      ${o ? '' : `<dt>Rent to pay now</dt><dd style="color:var(${unpaidOf(e) > 0 ? '--bad' : '--ok'})">${rs(unpaidOf(e))}</dd>`}</dl>
+    ${o ? `<h3>Check-out</h3><p>Left on <b>${fmtDate(o.date)}</b></p><table class="mt"><tr><td>Advance paid</td><td class="r">${rs(o.advance)}</td></tr>
+      ${line('Unpaid rent and bills', o.unpaid)}${line('Last rent', o.last)}${line('Last electricity', o.elec)}${line('Early-vacating charge', o.early)}${line('Damage', o.damage)}${line('Other', o.other)}
+      <tr class="tot"><td>${o.refund < 0 ? 'He has to pay' : 'Advance to return'}</td><td class="r">${rs(Math.abs(o.refund))}</td></tr></table>
+      ${o.note ? `<p class="note">Note: ${esc(o.note)}</p>` : ''}<p><b>${settleText(e)}</b></p>
+      <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${o.refund && !o.settle ? `<button class="btn" data-settle>${o.refund > 0 ? '✓ Advance returned' : '✓ Balance collected'}</button>` : ''}<button class="btn ghost small" data-undo>Undo check-out</button></div>` : ''}
+    <h3>Rent by month</h3>
+    ${bills.length ? `<table class="mt"><tr><th>Month</th><th class="r">Bill</th><th class="r">Paid</th><th class="r">Balance</th><th></th></tr>${bills.map(b => `<tr>
+      <td><b>${ymName(ymAdd(b.ym, -1))}</b><br><small class="note">due ${fmtDate(b.due)}${b.elec ? ` · electricity ${rs(b.elec)}${b.meter ? ` (${num(b.meter.close - b.meter.open)} units ÷ ${b.meter.n})` : ''}` : b.noElec ? ' · electricity not added' : ''}${b.late ? ` · late fee ${rs(b.late)}` : ''}</small></td>
+      <td class="r">${rs(b.total)}</td><td class="r">${rs(b.paid)}</td>
+      <td class="r">${b.bal <= 0 ? '<span class="tag ok">paid</span>' : o ? '<span class="tag out">settled at check-out</span>' : `<b style="color:var(--bad)">${rs(b.bal)}</b>`}</td>
+      <td class="r">${o ? '' : `<button class="btn small${b.bal > 0 ? '' : ' ghost'}" data-pay="${b.ym}">${b.bal > 0 ? 'Add payment' : 'Edit bill'}</button>`}</td></tr>`).join('')}</table>`
+      : `<p class="note">No rent is due yet. The first rent is due on ${fmtDate(firstRentDue(d.doj))}.</p>`}
+    ${o ? '' : `<div class="actions" style="justify-content:flex-start"><button class="btn ghost small" data-pay="${early}">+ ${ymName(ymAdd(early, -1))} rent early</button></div>`}
+    ${all.length ? `<h3>Payments received</h3><table class="mt">${all.map(p => `<tr class="${p.void ? 'void' : ''}"><td>${fmtDate(p.date)}</td><td>${ymName(ymAdd(p.ym, -1))} rent · ${esc(p.mode)}</td><td class="r">${rs(p.amt)}</td>
+      <td class="r">${p.void ? '<small class="note">cancelled</small>' : o ? '' : `<button class="btn ghost small" data-void="${p.id}">Cancel payment</button>`}</td></tr>`).join('')}</table>` : ''}
+    <div class="actions"><button class="btn ghost" data-x>Close</button>${o ? '' : '<button class="btn warn" data-leave>Check out</button>'}</div>`);
+  const again = () => { m.remove(); refreshLists(); acctSheet(id); };
+  m.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => paySheet(e, b.dataset.pay, again));
+  m.querySelectorAll('[data-void]').forEach(b => b.onclick = () => { const p = e.acct.pays.find(x => x.id === b.dataset.void);
+    if (confirm(`Cancel this payment of ${rs(p.amt)} (${fmtDate(p.date)})? It stays in the list, crossed out, and is not counted.`)) saving(b, async () => { await updateEntry(id, x => { x.acct.pays.find(y => y.id === p.id).void = Date.now(); }); again(); }); });
+  if (m.querySelector('[data-leave]')) m.querySelector('[data-leave]').onclick = () => { m.remove(); outSheet(id); };
+  if (m.querySelector('[data-settle]')) m.querySelector('[data-settle]').onclick = () => settleSheet(e, again);
+  if (m.querySelector('[data-undo]')) m.querySelector('[data-undo]').onclick = ev => { if (confirm(`Undo the check-out of ${d.name}? He goes back to "Staying", and the deductions${o.settle ? ' and the ' + (o.refund > 0 ? 'advance return' : 'balance payment') : ''} are removed from Accounts.`)) saving(ev.currentTarget, async () => { await updateEntry(id, x => { delete x.out; }); again(); }); };
+}
+
+function paySheet(e, ym, done) {
+  const b = billOf(e, ym), lateDays = b.bal > 0 ? Math.max(0, daysBetween(b.due, today())) : 0;
+  const m = sheet(`<h2>${ymName(ymAdd(ym, -1))} rent</h2><p class="sub">${esc(e.data.name)} · Room ${esc(e.data.room)} · due ${fmtDate(b.due)}${lateDays ? ` · <b style="color:var(--bad)">${lateDays} day${lateDays === 1 ? '' : 's'} late</b>` : ''}</p>
+    <h3>Bill for this month</h3><div class="grid">${amtIn('rent', 'Rent (₹)', b.rent)}${amtIn('elec', 'Electricity share (₹)', b.elec || '')}${amtIn('late', 'Late fee (₹)', b.late || '')}</div>
+    <div class="total"><span>Balance to pay${b.paid ? ` (already paid ${rs(b.paid)})` : ''}</span><span data-bal></span></div>
+    <h3>Received now</h3><div class="grid">${amtIn('amt', 'Amount received (₹)')}<label class="f">Paid by<select data-k="mode">${modeOpts}</select></label>
+      <label class="f">Date received<input data-k="date" type="date" max="${today()}" value="${today()}"></label></div>
+    <p class="note">Only adding electricity or changing the bill? Put 0 in "Amount received".</p>
+    <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>✓ Save</button></div>`);
+  const amt = m.querySelector('[data-k=amt]'); let typed = false;
+  const bal = () => num(num(val(m, 'rent')) + num(val(m, 'elec')) + num(val(m, 'late')) - b.paid);
+  const calc = () => { m.querySelector('[data-bal]').textContent = rs(bal()); if (!typed) amt.value = Math.max(0, bal()); };
+  m.oninput = ev => { if (ev.target === amt) typed = true; calc(); }; calc();
+  m.querySelector('[data-s]').onclick = ev => {
+    const a = num(val(m, 'amt')), mode = val(m, 'mode'), date = val(m, 'date');
+    if (badAmt(m, ['rent', 'elec', 'late', 'amt']) || val(m, 'rent') === '' || val(m, 'amt') === '') return alert('Please check the amounts.');
+    if (bal() < 0) return alert(`${rs(b.paid)} is already paid, so the bill cannot be less than that. Cancel the wrong payment first.`);
+    if (a > bal()) return alert(`The amount received is more than the balance of ${rs(bal())}.`);
+    if (a && !mode) return alert('Please select how it was paid.');
+    if (a && !goodDate(date)) return alert('Please check the date received. It cannot be in the future.');
+    saving(ev.currentTarget, async () => {
+      await updateEntry(e.id, x => {
+        x.acct ??= { bills: {}, pays: [] };
+        x.acct.bills[ym] = { ...x.acct.bills[ym], rent: num(val(m, 'rent')), elec: num(val(m, 'elec')), late: num(val(m, 'late')) };
+        if (a) x.acct.pays.push({ id: 'p' + Date.now(), ym, amt: a, mode, date, at: Date.now() });
+      });
+      m.remove(); done();
+    });
+  };
+}
+
+async function outSheet(id) {
+  const e = await getEntry(id), d = e.data, adv = num(d.advance);
+  if (!d.doj) return alert('This entry has no joining date.');
+  if (d.doj > today()) return alert(`His joining date is ${fmtDate(d.doj)}, which has not come yet.`);
+  const m = sheet(`<h2>Check out</h2><p class="sub">${esc(d.name)} · ${esc(e.no)} · Room ${esc(d.room)} · joined ${fmtDate(d.doj)}</p>
+    <label class="f" style="max-width:300px">Leaving date<input data-k="date" type="date" min="${d.doj}" max="${today()}" value="${today()}"></label>
+    <p class="note" data-stay></p>
+    <h3>Take from the advance</h3>
+    <table class="mt"><tr><td>Advance paid</td><td class="r">${rs(adv)}</td></tr><tr><td>Unpaid rent and bills <small class="note" data-months></small></td><td class="r" data-unpaid></td></tr></table>
+    <div class="grid" style="margin-top:12px">
+      ${amtIn('last', 'Last rent, not billed yet (₹) <span class="req">*</span>', '', '<span class="note" data-lasthint style="font-weight:400"></span><span class="quick" data-quick></span>')}
+      ${amtIn('elec', 'Last electricity share (₹)')}
+      ${amtIn('early', 'Early-vacating charge (₹)', '', '<span class="note" style="font-weight:400">Only if the rules say so</span>')}
+      ${amtIn('damage', 'Damage (₹)')}${amtIn('other', 'Other (₹)')}
+      <label class="f">Note<input data-k="note" placeholder="reason for damage or other"></label></div>
+    <div class="total" data-tot><span></span><span></span></div>
+    <div data-money><h3 data-mt></h3><div class="grid"><label class="f">Is it done now?<select data-k="when"><option value="">— Select —</option><option value="now">Yes, now</option><option value="later">No, later</option></select></label>
+      <label class="f hidden" data-ml>Paid by<select data-k="mode">${modeOpts}</select></label></div></div>
+    <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn warn" data-s>✓ Check out</button></div>`);
+  const q = s => m.querySelector(s), KS = ['last', 'elec', 'early', 'damage', 'other'];
+  let unpaid = 0, refund = 0;
+  const calc = () => {
+    const date = val(m, 'date'), ok = goodDate(date, d.doj), bills = ok ? billsOf(e, date).filter(b => b.bal > 0) : [];
+    unpaid = num(bills.reduce((t, b) => t + b.bal, 0));
+    q('[data-unpaid]').textContent = unpaid ? '− ' + rs(unpaid) : rs(0);
+    q('[data-months]').textContent = bills.length ? `(${bills.map(b => ymName(ymAdd(b.ym, -1))).join(', ')})` : '';
+    refund = num(adv - unpaid - KS.reduce((t, k) => t + num(val(m, k)), 0));
+    const t = q('[data-tot]'); t.classList.toggle('bad', refund < 0);
+    t.children[0].textContent = refund < 0 ? 'He has to pay' : 'Advance to return'; t.children[1].textContent = rs(Math.abs(refund));
+    q('[data-money]').classList.toggle('hidden', !refund); q('[data-mt]').textContent = refund < 0 ? 'Collect the balance' : 'Return the advance';
+    q('[data-ml]').classList.toggle('hidden', val(m, 'when') !== 'now');
+  };
+  const onDate = () => {
+    const date = val(m, 'date'); if (!goodDate(date, d.doj)) { q('[data-stay]').textContent = 'Please choose a date between joining and today.'; q('[data-quick]').innerHTML = q('[data-lasthint]').textContent = ''; return calc(); }
+    let mon = (+date.slice(0, 4) - +d.doj.slice(0, 4)) * 12 + +date.slice(5, 7) - +d.doj.slice(5, 7); if (+date.slice(8) < +d.doj.slice(8)) mon--;
+    const n = daysBetween(d.doj, date) + 1; q('[data-stay]').textContent = `Stayed ${n} day${n === 1 ? '' : 's'}${mon > 0 ? ` (${mon} full month${mon === 1 ? '' : 's'})` : ''}.`;
+    const ym = date.slice(0, 7), from = d.doj > ym + '-01' ? d.doj : ym + '-01', used = daysBetween(from, date) + 1;
+    const inMonth = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(), next = ymAdd(ym, 1), pre = billsOf(e, date).some(b => b.ym === next);
+    q('[data-lasthint]').textContent = pre ? `${ymName(ym)} already has a bill, so this is usually 0.` : `${fmtDate(from)} to ${fmtDate(date)}, ${used} day${used === 1 ? '' : 's'}. Choose or type:`;
+    const opts = pre ? [['None', 0]] : [[`By days ${rs(Math.round(num(d.rent) * used / inMonth))}`, Math.round(num(d.rent) * used / inMonth)], [`Full month ${rs(d.rent)}`, num(d.rent)], ['None', 0]];
+    q('[data-quick]').innerHTML = opts.map(([l, v]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+    m.querySelectorAll('[data-v]').forEach(b => b.onclick = ev => { ev.preventDefault(); q('[data-k=last]').value = b.dataset.v; calc(); });
+    calc();
+  };
+  m.oninput = ev => { if (ev.target.dataset.k === 'date') { q('[data-k=last]').value = ''; onDate(); } else calc(); }; onDate();
+  q('[data-s]').onclick = ev => {
+    calc();
+    const date = val(m, 'date'), when = val(m, 'when'), mode = val(m, 'mode');
+    if (!goodDate(date, d.doj)) return alert('Please check the leaving date.');
+    if (badAmt(m, KS)) return alert('Please check the amounts.');
+    if (val(m, 'last') === '') return alert('Please choose or type the last rent. Tap "None" if there is nothing to take.');
+    if (num(val(m, 'other')) && !val(m, 'note')) return alert('Please write a note for the "Other" amount.');
+    if (refund && !when) return alert(refund > 0 ? 'Please select if the advance is returned now or later.' : 'Please select if the balance is collected now or later.');
+    if (refund && when === 'now' && !mode) return alert('Please select how it was paid.');
+    if (!confirm(`Check out ${d.name} on ${fmtDate(date)}?\n\n${refund < 0 ? 'He has to pay' : 'Advance to return'}: ${rs(Math.abs(refund))}`)) return;
+    saving(ev.currentTarget, async () => {
+      const o = { date, advance: adv, unpaid, note: val(m, 'note'), refund, total: num(adv - refund), at: Date.now(), settle: refund && when === 'now' ? { date: today(), mode, amt: Math.abs(refund), at: Date.now() } : null };
+      for (const k of KS) o[k] = num(val(m, k));
+      await updateEntry(id, x => { x.out = o; }); m.remove(); refreshLists(); acctSheet(id);
+    });
+  };
+}
+
+function settleSheet(e, done) {
+  const o = e.out, ret = o.refund > 0;
+  const m = sheet(`<h2>${ret ? 'Advance returned' : 'Balance collected'}</h2><p class="sub">${esc(e.data.name)} · ${esc(e.no)}</p><div class="total"><span>Amount</span><span>${rs(Math.abs(o.refund))}</span></div>
+    <div class="grid" style="margin-top:14px"><label class="f">Paid by<select data-k="mode">${modeOpts}</select></label><label class="f">Date<input data-k="date" type="date" min="${o.date}" max="${today()}" value="${today()}"></label></div>
+    <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>✓ Save</button></div>`);
+  m.querySelector('[data-s]').onclick = ev => {
+    const mode = val(m, 'mode'), date = val(m, 'date');
+    if (!mode) return alert('Please select how it was paid.');
+    if (!goodDate(date, o.date)) return alert('Please check the date.');
+    saving(ev.currentTarget, async () => { await updateEntry(e.id, x => { x.out.settle = { date, mode, amt: Math.abs(o.refund), at: Date.now() }; }); m.remove(); done(); });
+  };
+}
+
+/* ---------------- electricity by room ---------------- */
+const roomKey = r => String(r ?? '').trim().toUpperCase();
+const inRoomIn = (e, per) => (e.data.doj || '9') <= per + '-31' && (!e.out || e.out.date >= per + '-01'); // stayed at least a day of that month
+async function elecSheet(room0 = '', per0 = ymAdd(today().slice(0, 7), -1)) {
+  const all = await allEntries(), rooms = [...new Set(all.filter(e => !e.out).map(e => roomKey(e.data.room)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  if (!rooms.length) return alert('Nobody is staying now.');
+  const now = today().slice(0, 7), pers = [now, ymAdd(now, -1), ymAdd(now, -2)];
+  const m = sheet(`<h2>⚡ Room electricity</h2><p class="sub">Units × rate, shared equally by the people ticked.</p>
+    <div class="grid"><label class="f">Room<select data-k="room"><option value="">— Select —</option>${rooms.map(r => `<option${r === room0 ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+      <label class="f">Electricity used in<select data-k="per">${pers.map(p => `<option value="${p}"${p === per0 ? ' selected' : ''}>${ymName(p)}</option>`).join('')}</select></label>
+      ${amtIn('open', 'Opening reading')}${amtIn('close', 'Closing reading')}${amtIn('rate', 'Rate per unit (₹)', settings.elecRate ?? 15.55)}</div>
+    <p class="note" data-from></p><h3>Shared by</h3><div data-who></div>
+    <div class="total"><span data-sum></span><span data-share></span></div>
+    <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>✓ Add to their bills</button></div>`);
+  const q = s => m.querySelector(s); let people = [];
+  const ticked = () => people.filter((_, i) => q(`[data-p="${i}"]`)?.checked);
+  const calc = () => {
+    const units = num(num(val(m, 'close')) - num(val(m, 'open'))), total = num(units * num(val(m, 'rate'))), n = ticked().length;
+    const ok = val(m, 'open') !== '' && val(m, 'close') !== '' && units >= 0 && n;
+    q('[data-sum]').textContent = ok ? `${units} units = ${rs(total)} ÷ ${n}` : 'Each person pays'; q('[data-share]').textContent = ok ? rs(Math.round(total / n)) : '—';
+    return ok ? { units, total, n, share: Math.round(total / n) } : null;
+  };
+  const load = () => {
+    const room = val(m, 'room'), per = val(m, 'per'), ym = ymAdd(per, 1), same = all.filter(e => room && roomKey(e.data.room) === room);
+    people = same.filter(e => inRoomIn(e, per)).sort((a, b) => !!a.out - !!b.out);
+    q('[data-who]').innerHTML = people.map((e, i) => `<label class="agree" style="margin-top:8px"><input type="checkbox" data-p="${i}"${e.out ? '' : ' checked'}><span>${esc(e.data.name)} <small class="note">${esc(e.no)}${e.out ? ` · left ${fmtDate(e.out.date)}: tick only to count him in the sharing. His check-out is not changed` : billOf(e, ym).elec ? ` · ${rs(billOf(e, ym).elec)} already added, will be replaced` : ''}</small></span></label>`).join('') || `<p class="note">${room ? 'Nobody stayed in this room in that month.' : 'Choose the room first.'}</p>`;
+    // this month's saved reading, or the last closing reading of the room
+    const reads = same.flatMap(e => Object.entries(e.acct?.bills || {}).filter(([, b]) => b.meter).map(([y, b]) => ({ y, ...b.meter })));
+    const cur = reads.find(r => r.y === ym), prev = reads.filter(r => r.y < ym).sort((a, b) => a.y < b.y ? 1 : -1)[0];
+    q('[data-k=open]').value = cur?.open ?? prev?.close ?? ''; q('[data-k=close]').value = cur?.close ?? '';
+    q('[data-from]').textContent = cur ? 'This reading is already saved. Saving again replaces it.' : prev ? `Opening reading is taken from ${ymName(ymAdd(prev.y, -1))}.` : '';
+    calc();
+  };
+  m.oninput = ev => ['room', 'per'].includes(ev.target.dataset.k) ? load() : calc(); load();
+  q('[data-s]').onclick = ev => {
+    const per = val(m, 'per'), ym = ymAdd(per, 1), who = ticked(), stay = who.filter(e => !e.out), open = num(val(m, 'open')), close = num(val(m, 'close')), rate = num(val(m, 'rate'));
+    if (!val(m, 'room')) return alert('Please select the room.');
+    if (val(m, 'open') === '' || val(m, 'close') === '' || badAmt(m, ['open', 'close', 'rate']) || !rate) return alert('Please check the readings and the rate.');
+    if (close < open) return alert('The closing reading is less than the opening reading. Please check.');
+    if (!stay.length) return alert('Please tick at least one person who is staying.');
+    const r = calc();
+    const less = stay.find(e => { const b = billOf(e, ym); return b.rent + r.share + b.late < b.paid; });
+    if (less) return alert(`${less.data.name} has already paid more than the new bill. Cancel the wrong payment first.`);
+    if (!confirm(`Room ${val(m, 'room')}, ${ymName(per)}: ${r.units} units = ${rs(r.total)}\n\nAdd ${rs(r.share)} to:\n${stay.map(e => e.data.name).join('\n')}`)) return;
+    saving(ev.currentTarget, async () => {
+      settings.elecRate = rate; saveSettings();
+      for (const e of stay) await updateEntry(e.id, x => {
+        x.acct ??= { bills: {}, pays: [] }; const b = billOf(x, ym);
+        x.acct.bills[ym] = { rent: b.rent, late: b.late, elec: r.share, meter: { open, close, rate, n: r.n } };
+      });
+      m.remove(); refreshLists();
+    });
+  };
+}
+$('#elecBtn').onclick = () => elecSheet();
+
+/* ---------------- accounts page ---------------- */
+const isoOf = ms => { const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+function moneyMoves(all) { // every rupee that came in (+) or went out (−)
+  const L = [];
+  for (const e of all) {
+    const who = { no: e.no, name: e.data.name, room: e.data.room }, add = (date, kind, mode, amt) => amt && L.push({ ...who, date, kind, mode, amt });
+    add(isoOf(e.created), 'Advance received', e.data.advanceMode, num(e.data.advance));
+    for (const p of pays(e)) add(p.date, 'Rent and bills', p.mode, p.amt);
+    const s = e.out?.settle; if (s) add(s.date, e.out.refund > 0 ? 'Advance returned' : 'Balance at check-out', s.mode, e.out.refund > 0 ? -s.amt : s.amt);
+  }
+  return L.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
+async function renderAccounts() {
+  const all = await allEntries(), stay = all.filter(e => !e.out), sum = (l, f) => num(l.reduce((t, x) => t + f(x), 0));
+  const open = all.filter(e => e.out && e.out.refund && !e.out.settle), back = open.filter(e => e.out.refund > 0);
+  const due = stay.map(e => ({ e, bills: billsOf(e).filter(b => b.bal > 0) })).filter(x => x.bills.length).sort((a, b) => a.bills[0].ym < b.bills[0].ym ? -1 : 1);
+  const tile = (l, v, s, bad) => `<div class="tile${bad ? ' bad' : ''}"><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
+  const held = sum(stay, e => num(e.data.advance)), toBack = sum(back, e => e.out.refund), rentDue = sum(due, x => sum(x.bills, b => b.bal));
+  $('#acTiles').innerHTML = tile('Advance money held', rs(held), `${stay.length} resident${stay.length === 1 ? '' : 's'} staying`) +
+    tile('Advance still to return', rs(toBack), `${back.length} checked out`, toBack > 0) + tile('Rent not paid yet', rs(rentDue), `${due.length} resident${due.length === 1 ? '' : 's'}`, rentDue > 0);
+  const row = (e, small, amt, pay) => `<div class="row"><img src="${e.shots.photo || ''}" alt=""><div class="who"><b>${esc(e.data.name)}</b><small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)}<br>${small}</small></div><b>${amt}</b><div class="btns">${pay ? `<button class="btn small" data-paynow="${e.id}" data-ym="${pay}">Add payment</button>` : ''}<button class="btn ghost small" data-acct="${e.id}">Open</button></div></div>`;
+  const noEl = bs => bs.some(b => b.noElec) ? ' · electricity not added' : '';
+  $('#acDue').innerHTML = due.map(({ e, bills }) => { const late = daysBetween(bills[0].due, today()), part = sum(bills, b => b.paid);
+    return row(e, `${bills.map(b => ymName(ymAdd(b.ym, -1))).join(', ')} · ${late > 0 ? `<b style="color:var(--bad)">${late} day${late === 1 ? '' : 's'} late</b>` : `due ${fmtDate(bills[0].due)}`}${part ? ` · ${rs(part)} paid` : ''}${noEl(bills)}`, rs(sum(bills, b => b.bal)), bills[0].ym); }).join('') || '<p class="note">Nobody has rent to pay now.</p>';
+  // everyone whose bill due this month is fully paid
+  const ymNow = today().slice(0, 7), done = stay.map(e => ({ e, b: billsOf(e).find(b => b.ym === ymNow) })).filter(x => x.b && x.b.bal <= 0);
+  $('#acPaidT').textContent = `Paid ${ymName(ymAdd(ymNow, -1))} rent (${done.length})`;
+  $('#acPaid').innerHTML = done.map(({ e, b }) => { const last = pays(e).filter(p => p.ym === b.ym).at(-1);
+    return row(e, `${last ? `paid ${fmtDate(last.date)} · ${esc(last.mode)}` : 'nothing to pay'}${b.elec ? ` · with electricity ${rs(b.elec)}` : noEl([b])}`, rs(b.paid)); }).join('') || '<p class="note">Nobody yet.</p>';
+  $$('#acDue [data-paynow]').forEach(b => b.onclick = async () => paySheet(await getEntry(b.dataset.paynow), b.dataset.ym, refreshLists));
+  // rooms whose electricity for last month is still missing
+  const wait = [...new Set(stay.filter(e => { const b = billsOf(e).find(b => b.ym === ymNow); return b?.noElec; }).map(e => roomKey(e.data.room)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  $('#acElec').innerHTML = wait.length ? `<p><b>${ymName(ymAdd(ymNow, -1))} not added yet:</b></p><div class="tabs">${wait.map(r => `<button data-room="${esc(r)}">Room ${esc(r)}</button>`).join('')}</div>` : stay.some(e => billsOf(e).some(b => b.ym === ymNow)) ? `<p style="color:var(--ok);font-weight:600">✓ ${ymName(ymAdd(ymNow, -1))} is added for every room.</p>` : '';
+  $$('#acElec [data-room]').forEach(b => b.onclick = () => elecSheet(b.dataset.room));
+  $('#acBackCard').classList.toggle('hidden', !open.length);
+  $('#acBack').innerHTML = open.map(e => row(e, `left ${fmtDate(e.out.date)} · ${e.out.refund > 0 ? 'advance to return' : 'he has to pay'}`, rs(Math.abs(e.out.refund)))).join('');
+  $$('#v-accounts [data-acct]').forEach(b => b.onclick = () => acctSheet(b.dataset.acct));
+  const inp = $('#acMonth'); if (!inp.value) inp.value = today().slice(0, 7);
+  const mv = moneyMoves(all).filter(x => x.date.startsWith(inp.value)), kinds = ['Advance received', 'Rent and bills', 'Balance at check-out', 'Advance returned'];
+  const modes = [...PAY_MODES, ...new Set(mv.map(x => x.mode).filter(x => !PAY_MODES.includes(x)))];
+  const table = (head, keys, k) => { const r = keys.map(x => [x, mv.filter(y => y[k] === x)]).filter(([, l]) => l.length);
+    return `<h3>${head}</h3><table class="mt">${r.map(([x, l]) => `<tr><td>${esc(x || 'Not recorded')}</td><td class="r">${rs(sum(l, y => y.amt))}</td></tr>`).join('')}<tr class="tot"><td>Total (in minus out)</td><td class="r">${rs(sum(mv, y => y.amt))}</td></tr></table>`; };
+  const kept = all.filter(e => e.out?.date.startsWith(inp.value) && e.out.refund >= 0).reduce((t, e) => t + e.out.total, 0) + all.filter(e => e.out?.date.startsWith(inp.value) && e.out.refund < 0).reduce((t, e) => t + e.out.advance, 0);
+  $('#acMoney').innerHTML = !mv.length && !kept ? '<p class="note">No money came in or went out in this month.</p>' : table('What it was for', kinds, 'kind') + table('How it was paid', modes, 'mode') +
+    (kept ? `<p class="note">Kept from advances of residents who left this month: <b>${rs(kept)}</b> (rent, bills and charges). This money was already received as advance, so it is not added again.</p>` : '') +
+    `<h3>Each payment</h3><table class="mt">${mv.map(x => `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.name)}</b> <small class="note">${esc(x.no)} · Room ${esc(x.room)}</small><br>${x.kind} · ${esc(x.mode)}</td><td class="r"${x.amt < 0 ? ' style="color:var(--bad)"' : ''}>${rs(x.amt)}</td></tr>`).join('')}</table>`;
+}
+$('#acMonth').onchange = renderAccounts;
+$('#acCsv').onclick = async () => {
+  const q = v => { v = String(v ?? ''); return `"${(/^[=+@-]/.test(v) && isNaN(v) ? "'" + v : v).replace(/"/g, '""')}"`; };
+  const rows = [['Date', 'Entry', 'Name', 'Room', 'What for', 'Paid by', 'Amount (Rs.)'], ...moneyMoves(await allEntries()).map(x => [fmtDate(x.date), x.no, x.name, x.room, x.kind, x.mode, x.amt])];
+  download(`primestay-accounts-${today()}.csv`, new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+};
 
 function download(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -1086,19 +1431,22 @@ function download(name, blob) {
 $('#exportBtn').onclick = backupNow;
 $('#csvBtn').onclick = async () => {
   const all = await allEntries();
-  const cols = ['no', ...FIELDS.map(f => f.k)], head = ['Entry', ...FIELDS.map(f => f.l)];
+  const cols = ['no', ...FIELDS.map(f => f.k)], head = ['Entry', ...FIELDS.map(f => f.l), 'Status', 'Check-out date', 'Deducted from advance', 'Advance to return', 'Advance returned on'];
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.map(q).join(','), ...all.map(e => cols.map(c => q(c === 'no' ? e.no : (c === 'aadhaar' ? "'" + e.data[c] : e.data[c]))).join(','))];
+  const lines = [head.map(q).join(','), ...all.map(e => cols.map(c => q(c === 'no' ? e.no : (c === 'aadhaar' ? "'" + e.data[c] : e.data[c]))).concat((e.out ? ['Checked out', fmtDate(e.out.date), e.out.total, Math.max(0, e.out.refund), e.out.refund > 0 && e.out.settle ? fmtDate(e.out.settle.date) : ''] : ['Staying', '', '', '', '']).map(q)).join(','))];
   download(`primestay-register-${today()}.csv`, new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
 };
 $('#importIn').onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text()); if (j.app !== 'primestay') throw new Error('not a Prime Stay backup');
-    const have = new Set((await allEntries()).map(e => e.id)); let n = 0;
-    for (const e of j.entries) if (!have.has(e.id)) { await putEntry(e); n++; }
+    const have = new Map((await allEntries()).map(e => [e.id, e.updated || 0])); let n = 0, m = 0;
+    for (const e of j.entries) {
+      if (!have.has(e.id)) { await putEntry(e); n++; }
+      else if ((e.updated || 0) > have.get(e.id)) { await putEntry(e); m++; } // the backup has newer payments or check-out
+    }
     if (j.settings && confirm('Also restore settings (PG name, rules, entry number) from the backup?')) { Object.assign(settings, j.settings); saveSettings(); applyBrand(); }
-    alert(`Restored ${n} new entr${n === 1 ? 'y' : 'ies'}.`); renderRegister();
+    alert(`Restored ${n} new entr${n === 1 ? 'y' : 'ies'}.${m ? ` Updated ${m} with newer details.` : ''}`); renderRegister();
   } catch (err) { alert('Restore failed: ' + err.message); }
 };
 
@@ -1195,10 +1543,11 @@ $('#sReset').onclick = () => { if (confirm('Replace the rules and declaration wi
 /* ---------------- navigation + PIN ---------------- */
 let unlocked = false, wantView = null;
 function show(view) {
-  if ((view === 'register' || view === 'settings') && settings.pin && !unlocked) { wantView = view; view = 'pin'; }
-  ['entry', 'register', 'settings', 'pin'].forEach(v => $('#v-' + v).classList.toggle('hidden', v !== view));
+  if (['register', 'accounts', 'settings'].includes(view) && settings.pin && !unlocked) { wantView = view; view = 'pin'; }
+  ['entry', 'register', 'accounts', 'settings', 'pin'].forEach(v => $('#v-' + v).classList.toggle('hidden', v !== view));
   $$('.bar nav button').forEach(b => b.classList.toggle('on', b.dataset.go === view));
   if (view === 'register') renderRegister();
+  if (view === 'accounts') renderAccounts();
   if (view === 'settings') loadSettingsView();
   if (view === 'pin') { $('#pinIn').value = ''; setTimeout(() => $('#pinIn').focus(), 50); }
   renderBk();
