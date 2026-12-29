@@ -96,7 +96,16 @@
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
   .tile{border:1.5px solid var(--line);border-radius:12px;padding:14px}
   .tile b{display:block;font-size:25px;color:var(--navy);margin:2px 0} .tile small{color:var(--muted);display:block}
-  .tile.bad b{color:var(--bad)}
+  .tile.bad b{color:var(--bad)} .tile.good b{color:var(--ok)}
+  .tile{border-left:5px solid var(--navy)} .tile.bad{border-left-color:var(--bad)} .tile.good{border-left-color:var(--ok)} .tile.gold{border-left-color:var(--accent)}
+  .achead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .monthnav{display:flex;align-items:center;gap:6px} .monthnav input{padding:9px 10px;border:1.5px solid #d1d5db;border-radius:10px;font:inherit;font-weight:700}
+  .monthnav button{border:1.5px solid #d1d5db;background:#fff;border-radius:10px;padding:8px 14px;font-weight:800;color:var(--navy)}
+  .actabs{display:flex;gap:4px;margin:16px -22px -22px;padding:0 14px;border-top:1px solid var(--line);overflow-x:auto}
+  .actabs button{border:0;border-bottom:4px solid transparent;background:none;padding:14px 12px 10px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .actabs button.on{color:var(--navy);border-color:var(--accent)}
+  .prog{height:14px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+  .pl{display:grid;grid-template-columns:1fr 1fr;gap:0 28px} @media (max-width:640px){.pl{grid-template-columns:1fr}}
   .mt{width:100%;border-collapse:collapse;font-size:15px} .mt th{text-align:left;color:var(--muted);font-weight:600;font-size:13px}
   .mt td,.mt th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top} .mt .r{text-align:right;white-space:nowrap}
   .mt tr.tot td{font-weight:800;border-top:2px solid var(--ink)} .mt tr.void td{text-decoration:line-through;color:#9ca3af}
@@ -171,6 +180,7 @@
 
   <main>
     <div id="bkBar" class="hidden" role="status"></div>
+    <div id="billBar" class="hidden" role="status"></div>
     <!-- ===================== NEW ENTRY WIZARD ===================== -->
     <section id="v-entry">
       <div class="steps" id="steps">
@@ -247,18 +257,30 @@
 
     <!-- ===================== ACCOUNTS ===================== -->
     <section id="v-accounts" class="hidden">
-      <div class="card"><h2>Accounts</h2><p class="sub">As of today, from the entries on this tablet.</p><div class="tiles" id="acTiles"></div></div>
-      <div class="card"><h3 style="margin-top:0">⚡ Electricity</h3><p class="note">Enter the room's meter reading. The bill is shared equally and added to each resident's rent.</p>
-        <div id="acElec"></div><div class="actions" style="justify-content:flex-start"><button class="btn" id="elecBtn">+ Add room electricity</button></div></div>
-      <div class="card"><h3 style="margin-top:0">Rent not paid yet</h3><div id="acDue"></div></div>
-      <div class="card"><h3 style="margin-top:0" id="acPaidT">Paid</h3><div id="acPaid"></div></div>
-      <div class="card hidden" id="acBackCard"><h3 style="margin-top:0">Checked out, money not settled</h3><div id="acBack"></div></div>
       <div class="card">
-        <h3 style="margin-top:0">Money in and out</h3>
-        <label class="f" style="max-width:260px">Month<input type="month" id="acMonth"></label>
-        <div id="acMoney"></div>
-        <div class="actions" style="justify-content:flex-start"><button class="btn ghost" id="acCsv">⬇ All money as Excel (CSV)</button></div>
+        <div class="achead"><h2>Accounts</h2><div class="monthnav"><button data-mon="-1" aria-label="Previous month">‹</button><input type="month" id="acMonth" aria-label="Month"><button data-mon="1" aria-label="Next month">›</button></div></div>
+        <div class="actabs" id="acTabs"><button data-actab="over">Overview</button><button data-actab="rent">Rent</button><button data-actab="elec">Electricity</button><button data-actab="exp">Expenses</button><button data-actab="money">Payments</button></div>
       </div>
+      <div data-ac="over">
+        <div class="card"><h3 style="margin-top:0" id="acPlT"></h3><div class="tiles" id="acPl"></div><div class="pl" id="acPlList"></div></div>
+        <div class="card"><h3 style="margin-top:0" id="acColT"></h3><div id="acCol"></div></div>
+        <div class="card"><h3 style="margin-top:0">Position today</h3><div class="tiles" id="acTiles"></div></div>
+        <div class="card"><h3 style="margin-top:0">Report for partners</h3><p class="note">One PDF for the chosen month: income, expenses, profit, advance money, unpaid rent and every payment. No Aadhaar or photos.</p>
+          <div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" id="acReport">Share monthly report (PDF)</button></div></div>
+      </div>
+      <div data-ac="rent">
+        <div class="card"><h3 style="margin-top:0">WhatsApp bills</h3><p id="acBills" style="font-weight:600"></p><p class="note">Add the electricity first, then send. Each chat opens with the bill already written; you tap send.</p>
+          <div class="actions" style="justify-content:flex-start"><button class="btn wa" id="billBtn">Send bills on WhatsApp</button></div></div>
+        <div class="card"><h3 style="margin-top:0">Rent not paid yet</h3><p class="note">All unpaid months, as of today.</p><div id="acDue"></div></div>
+        <div class="card"><h3 style="margin-top:0" id="acPaidT">Paid</h3><div id="acPaid"></div></div>
+        <div class="card hidden" id="acBackCard"><h3 style="margin-top:0">Checked out, money not settled</h3><div id="acBack"></div></div>
+      </div>
+      <div data-ac="elec"><div class="card"><h3 style="margin-top:0">⚡ Room electricity</h3><p class="note">Enter the room's meter reading. The bill is shared by the days each person stayed that month, and added to the rent.</p>
+        <div id="acElec"></div><div class="actions" style="justify-content:flex-start"><button class="btn" id="elecBtn">+ Add room electricity</button></div><div id="acElecDone"></div></div></div>
+      <div data-ac="exp"><div class="card"><div class="achead"><h3 style="margin:0" id="acExpT"></h3><button class="btn small" id="expBtn">+ Add expense</button></div><div id="acExp"></div></div></div>
+      <div data-ac="money"><div class="card">
+        <h3 style="margin-top:0">Money in and out</h3><div id="acMoney"></div>
+        <div class="actions" style="justify-content:flex-start"><button class="btn ghost" id="acCsv">⬇ All money as Excel (CSV)</button></div></div></div>
     </section>
 
     <!-- ===================== SETTINGS ===================== -->
@@ -346,6 +368,10 @@ const WM_TAG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfMAAAAoCAYAAADqgR
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const firstRentDue = iso => { if (!iso) return ''; const [y, m] = iso.split('-').map(Number); const n = new Date(Date.UTC(y, m, 5)); return n.toISOString().slice(0, 10); };
+// First month: only the days from the joining date to the month end, joining day included.
+const firstRent = d => { const [y, m, day] = (d.doj || today()).split('-').map(Number), all = new Date(Date.UTC(y, m, 0)).getUTCDate(), days = all - day + 1, last = `${d.doj?.slice(0, 7)}-${all}`;
+  return { days, all, last, part: days < all, amt: days < all ? Math.round((Number(d.rent) || 0) * days / all) : Number(d.rent) || 0 }; };
+const firstRentText = d => { const f = firstRent(d); return `Rs. ${f.amt}${f.part ? ` for ${f.days} days (${fmtDate(d.doj)} to ${fmtDate(f.last)})` : ''}, due on or before ${fmtDate(firstRentDue(d.doj))}`; };
 const fmtTime = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'), h = d.getHours(); return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}, ${h % 12 || 12}:${p(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
 const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}-${m}-${y}`; };
 
@@ -442,6 +468,11 @@ const updateEntry = async (id, change) => { // rent, check-out and signature cha
 const delEntry = id => tx('readwrite', s => s.delete(id));
 if (navigator.storage?.persist) navigator.storage.persist();
 
+/* ---------------- expenses (small list; goes into every backup) ---------------- */
+const EXPKEY = 'primestay.expenses.v1', EXP_CATS = ['Building rent', 'Electricity board bill', 'Water', 'Internet / Wi-Fi', 'Salary', 'Cleaning', 'Repairs & maintenance', 'Furniture & items', 'Other'];
+const expenses = JSON.parse(localStorage.getItem(EXPKEY) || '[]'); // { id, date, cat, amt, mode, note, at, void }
+const saveExpenses = () => { localStorage.setItem(EXPKEY, JSON.stringify(expenses)); markUnbacked('expenses'); };
+
 /* ---------------- "not backed up" warning ----------------
    { entryId: time of last change } for entries that are not in a backup file yet. */
 const BKEY = 'primestay.unbacked.v1';
@@ -458,9 +489,9 @@ async function initUnbacked() {
   renderBk();
 }
 function renderBk() {
-  const el = $('#bkBar'), n = Object.keys(unbacked || {}).length;
+  const el = $('#bkBar'), exp = !!unbacked?.expenses, n = Object.keys(unbacked || {}).length - exp;
   const busy = !$('#v-pin').classList.contains('hidden') || (!$('#v-entry').classList.contains('hidden') && step > 1 && step < 5);
-  el.className = (!n && !bkPending) || busy ? 'hidden' : bkPending ? 'bk wait' : 'bk';
+  el.className = (!n && !exp && !bkPending) || busy ? 'hidden' : bkPending ? 'bk wait' : 'bk';
   if (bkPending) {
     el.innerHTML = `<b>Is the backup file saved?</b><p>Look for <strong>${bkPending.name}</strong> in Downloads. Then share it to the PG's Google Drive.</p>
       <div class="two"><button class="btn" id="bkYes">✓ Yes, it is saved</button><button class="btn ghost" id="bkAgain">Try again</button></div>`;
@@ -470,7 +501,7 @@ function renderBk() {
     };
     $('#bkAgain').onclick = backupNow;
   } else {
-    el.innerHTML = `<b>⚠ ${n} ${n === 1 ? 'entry' : 'entries'} not backed up</b><p>If this tablet or Chrome is cleared, ${n === 1 ? 'it' : 'they'} will be lost.</p>
+    el.innerHTML = `<b>⚠ ${n ? `${n} ${n === 1 ? 'entry' : 'entries'}${exp ? ' and expenses' : ''}` : 'Expenses'} not backed up</b><p>If this tablet or Chrome is cleared, ${n === 1 && !exp ? 'it' : 'they'} will be lost.</p>
       <button class="btn warn" id="bkNow">⬇ Back up now</button>`;
     $('#bkNow').onclick = backupNow;
   }
@@ -480,7 +511,7 @@ async function backupNow() {
     const had = { ...unbacked }, all = await allEntries();
     const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
     const name = `primestay-backup-${today()}-${hm}.json`;
-    download(name, new Blob([JSON.stringify({ app: 'primestay', v: 1, settings, entries: all })], { type: 'application/json' }));
+    download(name, new Blob([JSON.stringify({ app: 'primestay', v: 1, settings, entries: all, expenses })], { type: 'application/json' }));
     bkPending = { had, name }; renderBk(); window.scrollTo(0, 0);
   } catch (err) { alert('Backup failed: ' + err.message); }
 }
@@ -543,6 +574,7 @@ function go(n) {
   $$('.step').forEach(s => s.classList.toggle('hidden', +s.dataset.step !== n));
   $$('#steps div').forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''; });
   $('#steps').classList.toggle('hidden', n === 5);
+  renderBillBar();
   if (n === 4) { renderSummary(); requestAnimationFrame(() => { padOcc.fit(); padMgr.fit(); }); }
   renderBk();
   window.scrollTo(0, 0);
@@ -592,7 +624,7 @@ $('#next3').onclick = () => {
 function renderSummary() {
   const d = cur.data;
   const rows = [['Name', d.name], ['Mobile', d.mobile], ['Room', d.room], ['Joining', fmtDate(d.doj)],
-    ['Advance', `Rs. ${d.advance} · ${d.advanceMode}`], ['Monthly rent', `Rs. ${d.rent} · first due ${fmtDate(firstRentDue(d.doj))}`]];
+    ['Advance', `Rs. ${d.advance} · ${d.advanceMode}`], ['Monthly rent', `Rs. ${d.rent}`], ['First rent', firstRentText(d)]];
   $('#summary').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('#declText').textContent = fillPG(settings.decl);
 }
@@ -1039,7 +1071,7 @@ function waText(e) {
   return `Welcome to ${pg.name}, ${d.name}! 🙏\n\nYour registration is complete.\n` +
     `Entry no: ${e.no}\nRoom: ${d.room}\nDate of joining: ${fmtDate(d.doj)}\n` +
     `Advance: Rs. ${d.advance}${d.advanceMode ? ' (' + d.advanceMode + ')' : ''}\n` +
-    `Monthly rent: Rs. ${d.rent} — your first rent is due on or before ${fmtDate(firstRentDue(d.doj))}, then by the 5th of every month.\n\n` +
+    `Monthly rent: Rs. ${d.rent}\nFirst rent: ${firstRentText(d)}. After that, by the 5th of every month.\n\n` +
     `Your signed agreement (PDF) is sent in this chat.\n\n${pg.name}${pg.phone ? '\n📞 ' + pg.phone : ''}${(pg.email ?? settings.email) ? '\n✉️ ' + (pg.email ?? settings.email) : ''}`;
 }
 const WA_STEPS = `<ol class="wasteps">
@@ -1129,8 +1161,10 @@ function mgrSign(id) {
 
 /* ---------------- rent, advance and check-out ----------------
    Kept inside the entry, so it is in every backup:
-   e.acct = { bills: { 'YYYY-MM': { rent, elec, late, meter: { open, close, rate, n } } }, pays: [{ id, ym, amt, mode, date, at, void }] }
-   e.out  = { date, unpaid, last, elec, early, damage, other, note, total, advance, refund, settle: { date, mode, amt, at } | null, at }
+   e.acct = { bills: { 'YYYY-MM': { rent, elec, late, meter: { open, close, rate, n, days, all } } }, pays: [{ id, ym, amt, mode, date, at, void }] }
+   e.out  = { date, unpaid, last, elec, early, damage, other, note, from, advance, collect, kept, refund, got, settle, at }
+     Rent and electricity are never taken from the advance: `collect` is paid by the resident (`got`), `refund` is the advance given back (`settle`).
+     Only charges (early, damage, other) may be `kept` from the advance, when from = 'adv'. got / settle = { date, mode, amt, at } | null
    A bill is named by the month it is DUE in: the one due 05-02 is January's rent (rent is paid after the month). */
 const num = v => Math.round((Number(v) || 0) * 100) / 100;
 const rs = v => (v < 0 ? '−' : '') + '₹' + Math.abs(num(v)).toLocaleString('en-IN');
@@ -1149,19 +1183,21 @@ function billsOf(e, upto = e.out ? e.out.date : today()) {
   return out;
 }
 function billOf(e, ym) {
-  const b = e.acct?.bills?.[ym] || {}, rent = num(b.rent ?? e.data.rent), elec = num(b.elec), late = num(b.late);
+  const b = e.acct?.bills?.[ym] || {}, first = ym === firstRentDue(e.data.doj).slice(0, 7) ? firstRent(e.data) : null, rent = num(b.rent ?? (first ? first.amt : e.data.rent)), elec = num(b.elec), late = num(b.late);
   const paid = num(pays(e).filter(p => p.ym === ym).reduce((t, p) => t + p.amt, 0)), total = num(rent + elec + late);
-  return { ym, rent, elec, late, meter: b.meter, noElec: !elec && !b.meter, total, paid, bal: num(total - paid), due: ym + '-05' };
+  return { ym, rent, days: first?.part && rent === first.amt ? first : null, elec, late, meter: b.meter, noElec: !elec && !b.meter, total, paid, bal: num(total - paid), due: ym + '-05' };
 }
 const unpaidOf = (e, upto) => num(billsOf(e, upto).reduce((t, b) => t + b.bal, 0));
 const overdue = e => !e.out && billsOf(e).some(b => b.bal > 0 && b.due < today());
-const statusTag = e => e.out ? `<span class="tag out">checked out</span>${e.out.refund && !e.out.settle ? `<span class="tag due">${e.out.refund > 0 ? 'advance to return' : 'balance to collect'}</span>` : ''}` : overdue(e) ? '<span class="tag due">rent overdue</span>' : '';
-function settleText(e) {
-  const o = e.out; if (!o.refund) return 'nothing to return';
-  const what = o.refund > 0 ? 'Advance' : 'Balance', amt = rs(Math.abs(o.refund));
-  if (o.settle) return `${what} ${amt} ${o.refund > 0 ? 'returned' : 'collected'} on ${fmtDate(o.settle.date)} · ${esc(o.settle.mode)}`;
-  return `${what} ${amt} ${o.refund > 0 ? 'not returned yet' : 'still to collect'}`;
-}
+// first version of check-out (30-12-2026) took rent from the advance; read those records in the new shape
+const outOf = e => { const o = e.out; if (!o || o.collect !== undefined) return o;
+  return { ...o, kept: Math.min(o.total, o.advance), collect: Math.max(0, -o.refund), refund: Math.max(0, o.refund), got: o.refund < 0 ? o.settle : null, settle: o.refund > 0 ? o.settle : null, from: 'adv', old: true }; };
+const toCollect = e => { const o = outOf(e); return o && o.collect && !o.got ? o.collect : 0; };
+const toReturn = e => { const o = outOf(e); return o && o.refund && !o.settle ? o.refund : 0; };
+const statusTag = e => e.out ? `<span class="tag out">checked out</span>${toCollect(e) ? '<span class="tag due">rent to collect</span>' : ''}${toReturn(e) ? '<span class="tag due">advance to return</span>' : ''}` : overdue(e) ? '<span class="tag due">rent overdue</span>' : '';
+const gotText = o => !o.collect ? 'no rent to collect' : o.got ? `${rs(o.collect)} collected on ${fmtDate(o.got.date)} · ${esc(o.got.mode)}` : `${rs(o.collect)} still to collect`;
+const backText = o => !o.refund ? 'no advance to return' : o.settle ? `Advance ${rs(o.refund)} returned on ${fmtDate(o.settle.date)} · ${esc(o.settle.mode)}` : `Advance ${rs(o.refund)} not returned yet`;
+const settleText = e => { const o = outOf(e); return `${backText(o)}${o.collect ? ` · Last bill ${gotText(o)}` : ''}`; };
 const refreshLists = () => { if (!$('#v-register').classList.contains('hidden')) renderRegister(); if (!$('#v-accounts').classList.contains('hidden')) renderAccounts(); };
 function sheet(html) {
   const m = document.createElement('div'); m.className = 'modal sheet open'; m.innerHTML = `<div class="card">${html}</div>`;
@@ -1175,42 +1211,63 @@ const badAmt = (m, ks) => ks.some(k => { const el = m.querySelector(`[data-k=${k
 const goodDate = (d, from) => /^\d{4}-\d\d-\d\d$/.test(d) && d <= today() && (!from || d >= from);
 async function saving(btn, fn) { btn.disabled = true; try { await fn(); } catch (err) { alert('Could not save: ' + err.message); } finally { btn.disabled = false; } }
 
+const openWa = (e, text) => window.open(`https://wa.me/${waNumber(e.data.mobile)}?text=${encodeURIComponent(text)}`, '_blank');
+const signOff = () => `\n\nThank you.\n${settings.name}${settings.phone ? '\n📞 ' + settings.phone : ''}`;
+const receiptNo = (e, p) => `${e.no}-R${e.acct.pays.findIndex(x => x.id === p.id) + 1}`;
+function receiptText(e, p) {
+  const b = billOf(e, p.ym);
+  return `*Payment receipt*\nReceipt no: ${receiptNo(e, p)}\nDate: ${fmtDate(p.date)}\n\nReceived from: ${e.data.name}\nEntry no: ${e.no} · Room ${e.data.room}\nFor: ${ymName(ymAdd(p.ym, -1))} rent${b.elec ? ' and electricity' : ''}\nPaid by: ${p.mode}\n*Amount received: ${rs(p.amt)}*\n${b.bal > 0 ? `Balance still to pay: ${rs(b.bal)}` : 'Fully paid ✓'}${signOff()}`;
+}
+function settlementText(e) {
+  const o = outOf(e), l = (t, v, sg = '') => v ? `\n${t}: ${sg}${rs(v)}` : '', ch = sg => l('Early-vacating charge', o.early, sg) + l('Damage', o.damage, sg) + l('Other', o.other, sg), dues = sg => l('Unpaid rent and bills', o.unpaid, sg) + l('Last rent', o.last, sg) + l('Last electricity', o.elec, sg), adv = o.from === 'adv';
+  return `*Check-out statement*\n${e.data.name}\nEntry no: ${e.no} · Room ${e.data.room}\nJoined: ${fmtDate(e.data.doj)}\nLeft: ${fmtDate(o.date)}` +
+    (o.collect && !o.old ? `\n\n*Last bill*${dues()}${adv ? '' : ch()}\n*Total: ${rs(o.collect)}*${o.got ? `\nPaid on ${fmtDate(o.got.date)} by ${o.got.mode}` : '\nNot paid yet'}` : '') +
+    `\n\n*Advance*\nAdvance paid: ${rs(o.advance)}${o.old ? dues('−') : ''}${adv ? ch('−') : ''}\n*Advance to return: ${rs(o.refund)}*${o.settle ? `\nReturned on ${fmtDate(o.settle.date)} by ${o.settle.mode}` : ''}${o.old && o.collect ? `\nBalance to pay: ${rs(o.collect)}` : ''}${o.note ? `\n\nNote: ${o.note}` : ''}${signOff()}`;
+}
+function receiptSheet(e, p) {
+  const m = sheet(`<div class="center"><div class="big-ok">✓</div><h2>${rs(p.amt)} received</h2><p class="sub">${esc(e.data.name)} · Room ${esc(e.data.room)} · ${esc(p.mode)}<br>Receipt no. ${esc(receiptNo(e, p))}</p>
+    <div class="actions" style="justify-content:center"><button class="btn wa" data-rc>Send receipt on WhatsApp</button><button class="btn ghost" data-rcdone>Done</button></div></div>`);
+  m.querySelector('[data-rc]').onclick = () => openWa(e, receiptText(e, p)); m.querySelector('[data-rcdone]').onclick = () => m.remove();
+}
+
 async function acctSheet(id) {
-  const e = await getEntry(id), d = e.data, o = e.out, bills = billsOf(e).reverse(), all = [...(e.acct?.pays || [])].reverse();
-  const line = (l, v) => v ? `<tr><td>${l}</td><td class="r">− ${rs(v)}</td></tr>` : '';
+  const e = await getEntry(id), d = e.data, o = outOf(e), bills = billsOf(e).reverse(), all = [...(e.acct?.pays || [])].reverse();
+  const line = (l, v, sign = '') => v ? `<tr><td>${l}</td><td class="r">${sign}${rs(v)}</td></tr>` : '', ch = (sign = '') => line('Early-vacating charge', o.early, sign) + line('Damage', o.damage, sign) + line('Other', o.other, sign), dues = (sign = '') => line('Unpaid rent and bills', o.unpaid, sign) + line('Last rent', o.last, sign) + line('Last electricity', o.elec, sign);
   const early = bills.length ? ymAdd(bills[0].ym, 1) : firstRentDue(d.doj || today()).slice(0, 7); // the next month that has no bill yet
   const m = sheet(`<h2>${esc(d.name)}</h2><p class="sub">${esc(e.no)} · Room ${esc(d.room)} · ${esc(d.mobile)} · joined ${fmtDate(d.doj)}</p>
     <dl class="summary"><dt>Advance paid</dt><dd>${rs(d.advance)} · ${esc(d.advanceMode)}</dd><dt>Monthly rent</dt><dd>${rs(d.rent)}</dd>
       ${o ? '' : `<dt>Rent to pay now</dt><dd style="color:var(${unpaidOf(e) > 0 ? '--bad' : '--ok'})">${rs(unpaidOf(e))}</dd>`}</dl>
-    ${o ? `<h3>Check-out</h3><p>Left on <b>${fmtDate(o.date)}</b></p><table class="mt"><tr><td>Advance paid</td><td class="r">${rs(o.advance)}</td></tr>
-      ${line('Unpaid rent and bills', o.unpaid)}${line('Last rent', o.last)}${line('Last electricity', o.elec)}${line('Early-vacating charge', o.early)}${line('Damage', o.damage)}${line('Other', o.other)}
-      <tr class="tot"><td>${o.refund < 0 ? 'He has to pay' : 'Advance to return'}</td><td class="r">${rs(Math.abs(o.refund))}</td></tr></table>
-      ${o.note ? `<p class="note">Note: ${esc(o.note)}</p>` : ''}<p><b>${settleText(e)}</b></p>
-      <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${o.refund && !o.settle ? `<button class="btn" data-settle>${o.refund > 0 ? '✓ Advance returned' : '✓ Balance collected'}</button>` : ''}<button class="btn ghost small" data-undo>Undo check-out</button></div>` : ''}
+    ${o ? `<h3>Check-out</h3><p>Left on <b>${fmtDate(o.date)}</b></p>${o.old ? '' : `<h3>Last bill, paid by him</h3><table class="mt">${dues()}${o.from === 'adv' ? '' : ch()}<tr class="tot"><td>To collect</td><td class="r">${rs(o.collect)}</td></tr></table>${o.collect ? `<p><b>${gotText(o)}</b></p>` : ''}`}
+      <h3>Advance</h3><table class="mt"><tr><td>Advance paid</td><td class="r">${rs(o.advance)}</td></tr>${o.old ? dues('− ') : ''}${o.from === 'adv' ? ch('− ') : ''}<tr class="tot"><td>Advance to return</td><td class="r">${rs(o.refund)}</td></tr></table>
+      <p><b>${backText(o)}</b></p>${o.old && o.collect ? `<p><b>${gotText(o)}</b></p>` : ''}${o.note ? `<p class="note">Note: ${esc(o.note)}</p>` : ''}
+      <div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${toCollect(e) ? '<button class="btn" data-got>✓ Last bill collected</button>' : ''}${toReturn(e) ? '<button class="btn" data-settle>✓ Advance returned</button>' : ''}<button class="btn wa small" data-stmt>Send statement on WhatsApp</button><button class="btn ghost small" data-undo>Undo check-out</button></div>` : ''}
     <h3>Rent by month</h3>
     ${bills.length ? `<table class="mt"><tr><th>Month</th><th class="r">Bill</th><th class="r">Paid</th><th class="r">Balance</th><th></th></tr>${bills.map(b => `<tr>
-      <td><b>${ymName(ymAdd(b.ym, -1))}</b><br><small class="note">due ${fmtDate(b.due)}${b.elec ? ` · electricity ${rs(b.elec)}${b.meter ? ` (${num(b.meter.close - b.meter.open)} units ÷ ${b.meter.n})` : ''}` : b.noElec ? ' · electricity not added' : ''}${b.late ? ` · late fee ${rs(b.late)}` : ''}</small></td>
+      <td><b>${ymName(ymAdd(b.ym, -1))}</b><br><small class="note">due ${fmtDate(b.due)}${b.days ? ` · ${b.days.days} of ${b.days.all} days` : ''}${b.elec ? ` · electricity ${rs(b.elec)}${b.meter ? ` (${meterText(b.meter)})` : ''}` : b.noElec ? ' · electricity not added' : ''}${b.late ? ` · late fee ${rs(b.late)}` : ''}</small></td>
       <td class="r">${rs(b.total)}</td><td class="r">${rs(b.paid)}</td>
-      <td class="r">${b.bal <= 0 ? '<span class="tag ok">paid</span>' : o ? '<span class="tag out">settled at check-out</span>' : `<b style="color:var(--bad)">${rs(b.bal)}</b>`}</td>
+      <td class="r">${b.bal <= 0 ? '<span class="tag ok">paid</span>' : o ? '<span class="tag out">in the last bill</span>' : `<b style="color:var(--bad)">${rs(b.bal)}</b>`}</td>
       <td class="r">${o ? '' : `<button class="btn small${b.bal > 0 ? '' : ' ghost'}" data-pay="${b.ym}">${b.bal > 0 ? 'Add payment' : 'Edit bill'}</button>`}</td></tr>`).join('')}</table>`
       : `<p class="note">No rent is due yet. The first rent is due on ${fmtDate(firstRentDue(d.doj))}.</p>`}
     ${o ? '' : `<div class="actions" style="justify-content:flex-start"><button class="btn ghost small" data-pay="${early}">+ ${ymName(ymAdd(early, -1))} rent early</button></div>`}
     ${all.length ? `<h3>Payments received</h3><table class="mt">${all.map(p => `<tr class="${p.void ? 'void' : ''}"><td>${fmtDate(p.date)}</td><td>${ymName(ymAdd(p.ym, -1))} rent · ${esc(p.mode)}</td><td class="r">${rs(p.amt)}</td>
-      <td class="r">${p.void ? '<small class="note">cancelled</small>' : o ? '' : `<button class="btn ghost small" data-void="${p.id}">Cancel payment</button>`}</td></tr>`).join('')}</table>` : ''}
+      <td class="r">${p.void ? '<small class="note">cancelled</small>' : `<button class="btn ghost small" data-rcpt="${p.id}">Receipt</button>${o ? '' : ` <button class="btn ghost small" data-void="${p.id}">Cancel payment</button>`}`}</td></tr>`).join('')}</table>` : ''}
     <div class="actions"><button class="btn ghost" data-x>Close</button>${o ? '' : '<button class="btn warn" data-leave>Check out</button>'}</div>`);
-  const again = () => { m.remove(); refreshLists(); acctSheet(id); };
+  const again = () => { m.remove(); refreshLists(); return acctSheet(id); };
+  if (m.querySelector('[data-stmt]')) m.querySelector('[data-stmt]').onclick = () => openWa(e, settlementText(e));
+  m.querySelectorAll('[data-rcpt]').forEach(b => b.onclick = () => openWa(e, receiptText(e, e.acct.pays.find(p => p.id === b.dataset.rcpt))));
   m.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => paySheet(e, b.dataset.pay, again));
   m.querySelectorAll('[data-void]').forEach(b => b.onclick = () => { const p = e.acct.pays.find(x => x.id === b.dataset.void);
     if (confirm(`Cancel this payment of ${rs(p.amt)} (${fmtDate(p.date)})? It stays in the list, crossed out, and is not counted.`)) saving(b, async () => { await updateEntry(id, x => { x.acct.pays.find(y => y.id === p.id).void = Date.now(); }); again(); }); });
   if (m.querySelector('[data-leave]')) m.querySelector('[data-leave]').onclick = () => { m.remove(); outSheet(id); };
-  if (m.querySelector('[data-settle]')) m.querySelector('[data-settle]').onclick = () => settleSheet(e, again);
-  if (m.querySelector('[data-undo]')) m.querySelector('[data-undo]').onclick = ev => { if (confirm(`Undo the check-out of ${d.name}? He goes back to "Staying", and the deductions${o.settle ? ' and the ' + (o.refund > 0 ? 'advance return' : 'balance payment') : ''} are removed from Accounts.`)) saving(ev.currentTarget, async () => { await updateEntry(id, x => { delete x.out; }); again(); }); };
+  if (m.querySelector('[data-settle]')) m.querySelector('[data-settle]').onclick = () => { if (!toCollect(e) || confirm(`${rs(toCollect(e))} is still to be collected from him. Return the advance anyway?`)) settleSheet(e, 'settle', again); };
+  if (m.querySelector('[data-got]')) m.querySelector('[data-got]').onclick = () => settleSheet(e, 'got', again);
+  if (m.querySelector('[data-undo]')) m.querySelector('[data-undo]').onclick = ev => { if (confirm(`Undo the check-out of ${d.name}? He goes back to "Staying", and the last bill${o.got ? ', its payment' : ''}${o.settle ? ', the advance return' : ''} and charges are removed from Accounts.`)) saving(ev.currentTarget, async () => { await updateEntry(id, x => { delete x.out; }); again(); }); };
 }
 
 function paySheet(e, ym, done) {
   const b = billOf(e, ym), lateDays = b.bal > 0 ? Math.max(0, daysBetween(b.due, today())) : 0;
   const m = sheet(`<h2>${ymName(ymAdd(ym, -1))} rent</h2><p class="sub">${esc(e.data.name)} · Room ${esc(e.data.room)} · due ${fmtDate(b.due)}${lateDays ? ` · <b style="color:var(--bad)">${lateDays} day${lateDays === 1 ? '' : 's'} late</b>` : ''}</p>
-    <h3>Bill for this month</h3><div class="grid">${amtIn('rent', 'Rent (₹)', b.rent)}${amtIn('elec', 'Electricity share (₹)', b.elec || '')}${amtIn('late', 'Late fee (₹)', b.late || '')}</div>
+    <h3>Bill for this month</h3>${b.days ? `<p class="note">Joined ${fmtDate(e.data.doj)}: ${rs(e.data.rent)} × ${b.days.days} ÷ ${b.days.all} days = ${rs(b.days.amt)}</p>` : ''}<div class="grid">${amtIn('rent', 'Rent (₹)', b.rent)}${amtIn('elec', 'Electricity share (₹)', b.elec || '')}${amtIn('late', 'Late fee (₹)', b.late || '')}</div>
     <div class="total"><span>Balance to pay${b.paid ? ` (already paid ${rs(b.paid)})` : ''}</span><span data-bal></span></div>
     <h3>Received now</h3><div class="grid">${amtIn('amt', 'Amount received (₹)')}<label class="f">Paid by<select data-k="mode">${modeOpts}</select></label>
       <label class="f">Date received<input data-k="date" type="date" max="${today()}" value="${today()}"></label></div>
@@ -1228,12 +1285,13 @@ function paySheet(e, ym, done) {
     if (a && !mode) return alert('Please select how it was paid.');
     if (a && !goodDate(date)) return alert('Please check the date received. It cannot be in the future.');
     saving(ev.currentTarget, async () => {
-      await updateEntry(e.id, x => {
+      const p = { id: 'p' + Date.now(), ym, amt: a, mode, date, at: Date.now() };
+      const now = await updateEntry(e.id, x => {
         x.acct ??= { bills: {}, pays: [] };
         x.acct.bills[ym] = { ...x.acct.bills[ym], rent: num(val(m, 'rent')), elec: num(val(m, 'elec')), late: num(val(m, 'late')) };
-        if (a) x.acct.pays.push({ id: 'p' + Date.now(), ym, amt: a, mode, date, at: Date.now() });
+        if (a) x.acct.pays.push(p);
       });
-      m.remove(); done();
+      m.remove(); await done(); if (a) receiptSheet(now, p);
     });
   };
 }
@@ -1245,30 +1303,37 @@ async function outSheet(id) {
   const m = sheet(`<h2>Check out</h2><p class="sub">${esc(d.name)} · ${esc(e.no)} · Room ${esc(d.room)} · joined ${fmtDate(d.doj)}</p>
     <label class="f" style="max-width:300px">Leaving date<input data-k="date" type="date" min="${d.doj}" max="${today()}" value="${today()}"></label>
     <p class="note" data-stay></p>
-    <h3>Take from the advance</h3>
-    <table class="mt"><tr><td>Advance paid</td><td class="r">${rs(adv)}</td></tr><tr><td>Unpaid rent and bills <small class="note" data-months></small></td><td class="r" data-unpaid></td></tr></table>
+    <h3>1. Last bill, to collect from him</h3>
+    <table class="mt"><tr><td>Unpaid rent and bills <small class="note" data-months></small></td><td class="r" data-unpaid></td></tr></table>
     <div class="grid" style="margin-top:12px">
       ${amtIn('last', 'Last rent, not billed yet (₹) <span class="req">*</span>', '', '<span class="note" data-lasthint style="font-weight:400"></span><span class="quick" data-quick></span>')}
-      ${amtIn('elec', 'Last electricity share (₹)')}
-      ${amtIn('early', 'Early-vacating charge (₹)', '', '<span class="note" style="font-weight:400">Only if the rules say so</span>')}
-      ${amtIn('damage', 'Damage (₹)')}${amtIn('other', 'Other (₹)')}
-      <label class="f">Note<input data-k="note" placeholder="reason for damage or other"></label></div>
-    <div class="total" data-tot><span></span><span></span></div>
-    <div data-money><h3 data-mt></h3><div class="grid"><label class="f">Is it done now?<select data-k="when"><option value="">— Select —</option><option value="now">Yes, now</option><option value="later">No, later</option></select></label>
-      <label class="f hidden" data-ml>Paid by<select data-k="mode">${modeOpts}</select></label></div></div>
+      ${amtIn('elec', 'Last electricity share (₹)', '', '<span class="note" data-elhint style="font-weight:400"></span><span class="quick"><button type="button" data-meter>⚡ Work out from the meter</button></span>')}</div>
+    <h3>2. Charges, only if any</h3>
+    <div class="grid">${amtIn('early', 'Early-vacating charge (₹)')}${amtIn('damage', 'Damage (₹)')}${amtIn('other', 'Other (₹)')}
+      <label class="f">Note<input data-k="note" placeholder="reason for damage or other"></label>
+      <label class="f full hidden" data-fl>How will he pay the charges?<select data-k="from"><option value="">— Select —</option><option value="adv">Take from the advance</option><option value="sep">Add to the last bill</option></select></label></div>
+    <div class="total" data-totc><span>To collect from him</span><span></span></div>
+    <div class="grid" data-mc style="margin-top:12px"><label class="f">Collected now?<select data-k="whenc"><option value="">— Select —</option><option value="now">Yes, now</option><option value="later">No, later</option></select></label>
+      <label class="f hidden" data-mcl>Paid by<select data-k="modec">${modeOpts}</select></label></div>
+    <h3>3. Advance</h3><p class="note">Rent and electricity are not taken from the advance.</p>
+    <div class="total" data-tot><span>Advance to return</span><span></span></div>
+    <div class="grid" data-ma style="margin-top:12px"><label class="f">Returned now?<select data-k="when"><option value="">— Select —</option><option value="now">Yes, now</option><option value="later">No, later</option></select></label>
+      <label class="f hidden" data-mal>Paid by<select data-k="mode">${modeOpts}</select></label></div>
     <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn warn" data-s>✓ Check out</button></div>`);
+  const mates = (await allEntries()).filter(x => roomKey(x.data.room) === roomKey(d.room));
   const q = s => m.querySelector(s), KS = ['last', 'elec', 'early', 'damage', 'other'];
-  let unpaid = 0, refund = 0;
+  let unpaid = 0, refund = 0, collect = 0, charges = 0;
   const calc = () => {
     const date = val(m, 'date'), ok = goodDate(date, d.doj), bills = ok ? billsOf(e, date).filter(b => b.bal > 0) : [];
     unpaid = num(bills.reduce((t, b) => t + b.bal, 0));
     q('[data-unpaid]').textContent = unpaid ? '− ' + rs(unpaid) : rs(0);
     q('[data-months]').textContent = bills.length ? `(${bills.map(b => ymName(ymAdd(b.ym, -1))).join(', ')})` : '';
-    refund = num(adv - unpaid - KS.reduce((t, k) => t + num(val(m, k)), 0));
-    const t = q('[data-tot]'); t.classList.toggle('bad', refund < 0);
-    t.children[0].textContent = refund < 0 ? 'He has to pay' : 'Advance to return'; t.children[1].textContent = rs(Math.abs(refund));
-    q('[data-money]').classList.toggle('hidden', !refund); q('[data-mt]').textContent = refund < 0 ? 'Collect the balance' : 'Return the advance';
-    q('[data-ml]').classList.toggle('hidden', val(m, 'when') !== 'now');
+    charges = num(['early', 'damage', 'other'].reduce((t, k) => t + num(val(m, k)), 0)); const fromAdv = charges && val(m, 'from') === 'adv';
+    collect = num(unpaid + num(val(m, 'last')) + num(val(m, 'elec')) + (fromAdv ? 0 : charges)); refund = num(adv - (fromAdv ? charges : 0));
+    q('[data-fl]').classList.toggle('hidden', !charges);
+    q('[data-totc]').children[1].textContent = rs(collect); q('[data-tot]').children[1].textContent = rs(Math.max(0, refund)); q('[data-tot]').children[0].textContent = fromAdv ? `Advance to return (${rs(adv)} − ${rs(charges)})` : 'Advance to return';
+    q('[data-mc]').classList.toggle('hidden', !collect); q('[data-ma]').classList.toggle('hidden', refund <= 0);
+    q('[data-mcl]').classList.toggle('hidden', val(m, 'whenc') !== 'now'); q('[data-mal]').classList.toggle('hidden', val(m, 'when') !== 'now');
   };
   const onDate = () => {
     const date = val(m, 'date'); if (!goodDate(date, d.doj)) { q('[data-stay]').textContent = 'Please choose a date between joining and today.'; q('[data-quick]').innerHTML = q('[data-lasthint]').textContent = ''; return calc(); }
@@ -1283,6 +1348,16 @@ async function outSheet(id) {
     calc();
   };
   m.oninput = ev => { if (ev.target.dataset.k === 'date') { q('[data-k=last]').value = ''; onDate(); } else calc(); }; onDate();
+  q('[data-meter]').onclick = ev => {
+    ev.preventDefault(); const date = val(m, 'date'); if (!goodDate(date, d.doj)) return alert('Please check the leaving date.');
+    const per = date.slice(0, 7), read = readingsOf(mates), prev = read.find(r => r.y <= per), all = mates.reduce((t, e2) => t + (inRoomIn(e2, per) ? daysIn(e2, per, date) : 0), 0), mine = daysIn(e, per, date);
+    if (read.some(r => r.y > per)) return alert(`${ymName(per)} electricity is already in the bill.`);
+    const s2 = sheet(`<h2>⚡ Last electricity</h2><p class="sub">${fmtDate(per + '-01')} to ${fmtDate(date)} · ${esc(d.name)} stayed ${mine} of the ${all} days stayed by all in room ${esc(d.room)}</p>
+      <div class="grid">${amtIn('open', 'Reading on the 1st', prev?.close ?? '')}${amtIn('close', 'Reading today')}${amtIn('rate', 'Rate per unit (₹)', settings.elecRate ?? 15.55)}</div><p class="note">${prev && prev.y === per ? `The first reading is ${ymName(ymAdd(per, -1))}'s closing reading.` : `${ymName(ymAdd(per, -1))}'s closing reading is not saved, so please check the first reading.`}</p>
+      <div class="total"><span>His share</span><span data-r>—</span></div><div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-use>Use this amount</button></div>`);
+    const work = () => { const u = num(val(s2, 'close')) - num(val(s2, 'open')), ok = val(s2, 'open') !== '' && val(s2, 'close') !== '' && u >= 0 && num(val(s2, 'rate')) > 0; const v = ok ? Math.round(num(u * num(val(s2, 'rate'))) * mine / all) : null; s2.querySelector('[data-r]').textContent = ok ? rs(v) : '—'; return v; };
+    s2.oninput = work; s2.querySelector('[data-use]').onclick = () => { const v = work(); if (v === null) return alert('Please check the readings.'); q('[data-k=elec]').value = v; q('[data-elhint]').textContent = `${num(num(val(s2, 'close')) - num(val(s2, 'open')))} units, ${mine} of ${all} days`; s2.remove(); calc(); };
+  };
   q('[data-s]').onclick = ev => {
     calc();
     const date = val(m, 'date'), when = val(m, 'when'), mode = val(m, 'mode');
@@ -1290,38 +1365,51 @@ async function outSheet(id) {
     if (badAmt(m, KS)) return alert('Please check the amounts.');
     if (val(m, 'last') === '') return alert('Please choose or type the last rent. Tap "None" if there is nothing to take.');
     if (num(val(m, 'other')) && !val(m, 'note')) return alert('Please write a note for the "Other" amount.');
-    if (refund && !when) return alert(refund > 0 ? 'Please select if the advance is returned now or later.' : 'Please select if the balance is collected now or later.');
-    if (refund && when === 'now' && !mode) return alert('Please select how it was paid.');
-    if (!confirm(`Check out ${d.name} on ${fmtDate(date)}?\n\n${refund < 0 ? 'He has to pay' : 'Advance to return'}: ${rs(Math.abs(refund))}`)) return;
+    if (charges && !val(m, 'from')) return alert('Please select how he pays the charges.');
+    if (refund < 0) return alert(`The charges are more than the advance of ${rs(adv)}. Please choose "Add to the last bill".`);
+    const whenc = val(m, 'whenc'), modec = val(m, 'modec');
+    if (collect && !whenc) return alert('Please select if the last bill is collected now or later.');
+    if (collect && whenc === 'now' && !modec) return alert('Please select how the last bill was paid.');
+    if (refund && !when) return alert('Please select if the advance is returned now or later.');
+    if (refund && when === 'now' && !mode) return alert('Please select how the advance was returned.');
+    if (!confirm(`Check out ${d.name} on ${fmtDate(date)}?\n\nCollect from him: ${rs(collect)}${collect ? (whenc === 'now' ? ' (now)' : ' (LATER)') : ''}\nAdvance to return: ${rs(refund)}${refund ? (when === 'now' ? ' (now)' : ' (later)') : ''}`)) return;
     saving(ev.currentTarget, async () => {
-      const o = { date, advance: adv, unpaid, note: val(m, 'note'), refund, total: num(adv - refund), at: Date.now(), settle: refund && when === 'now' ? { date: today(), mode, amt: Math.abs(refund), at: Date.now() } : null };
+      const pay = (yes, mode, amt) => amt && yes === 'now' ? { date: today(), mode, amt, at: Date.now() } : null;
+      const o = { date, advance: adv, unpaid, note: val(m, 'note'), from: charges ? val(m, 'from') : '', collect, kept: num(adv - refund), refund, got: pay(whenc, modec, collect), settle: pay(when, mode, refund), at: Date.now() };
       for (const k of KS) o[k] = num(val(m, k));
       await updateEntry(id, x => { x.out = o; }); m.remove(); refreshLists(); acctSheet(id);
     });
   };
 }
 
-function settleSheet(e, done) {
-  const o = e.out, ret = o.refund > 0;
-  const m = sheet(`<h2>${ret ? 'Advance returned' : 'Balance collected'}</h2><p class="sub">${esc(e.data.name)} · ${esc(e.no)}</p><div class="total"><span>Amount</span><span>${rs(Math.abs(o.refund))}</span></div>
+function settleSheet(e, what, done) { // what: 'settle' = advance given back, 'got' = last bill collected
+  const o = outOf(e), ret = what === 'settle', amt = ret ? o.refund : o.collect;
+  const m = sheet(`<h2>${ret ? 'Advance returned' : 'Last bill collected'}</h2><p class="sub">${esc(e.data.name)} · ${esc(e.no)}</p><div class="total"><span>Amount</span><span>${rs(amt)}</span></div>
     <div class="grid" style="margin-top:14px"><label class="f">Paid by<select data-k="mode">${modeOpts}</select></label><label class="f">Date<input data-k="date" type="date" min="${o.date}" max="${today()}" value="${today()}"></label></div>
     <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>✓ Save</button></div>`);
   m.querySelector('[data-s]').onclick = ev => {
     const mode = val(m, 'mode'), date = val(m, 'date');
     if (!mode) return alert('Please select how it was paid.');
     if (!goodDate(date, o.date)) return alert('Please check the date.');
-    saving(ev.currentTarget, async () => { await updateEntry(e.id, x => { x.out.settle = { date, mode, amt: Math.abs(o.refund), at: Date.now() }; }); m.remove(); done(); });
+    saving(ev.currentTarget, async () => { await updateEntry(e.id, x => { x.out[x.out.collect === undefined ? 'settle' : what] = { date, mode, amt, at: Date.now() }; }); m.remove(); await done(); });
   };
 }
 
 /* ---------------- electricity by room ---------------- */
 const roomKey = r => String(r ?? '').trim().toUpperCase();
+// days a person stayed in a month (joining and leaving day included), up to `upto`
+function daysIn(e, per, upto = '9') {
+  const end = `${per}-${new Date(Date.UTC(+per.slice(0, 4), +per.slice(5), 0)).getUTCDate()}`, from = [e.data.doj, per + '-01'].sort()[1], to = [end, upto, e.out?.date || '9'].sort()[0];
+  return from > to ? 0 : daysBetween(from, to) + 1;
+}
+const readingsOf = list => list.flatMap(e => Object.entries(e.acct?.bills || {}).filter(([, b]) => b.meter).map(([y, b]) => ({ y, ...b.meter }))).sort((a, b) => a.y < b.y ? 1 : -1); // newest first
+const meterText = t => `${num(t.close - t.open)} units, ${t.all ? `${t.days} of ${t.all} days` : `÷ ${t.n}`}`;
 const inRoomIn = (e, per) => (e.data.doj || '9') <= per + '-31' && (!e.out || e.out.date >= per + '-01'); // stayed at least a day of that month
 async function elecSheet(room0 = '', per0 = ymAdd(today().slice(0, 7), -1)) {
   const all = await allEntries(), rooms = [...new Set(all.filter(e => !e.out).map(e => roomKey(e.data.room)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   if (!rooms.length) return alert('Nobody is staying now.');
   const now = today().slice(0, 7), pers = [now, ymAdd(now, -1), ymAdd(now, -2)];
-  const m = sheet(`<h2>⚡ Room electricity</h2><p class="sub">Units × rate, shared equally by the people ticked.</p>
+  const m = sheet(`<h2>⚡ Room electricity</h2><p class="sub">Units × rate, shared by the days each person stayed that month.</p>
     <div class="grid"><label class="f">Room<select data-k="room"><option value="">— Select —</option>${rooms.map(r => `<option${r === room0 ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
       <label class="f">Electricity used in<select data-k="per">${pers.map(p => `<option value="${p}"${p === per0 ? ' selected' : ''}>${ymName(p)}</option>`).join('')}</select></label>
       ${amtIn('open', 'Opening reading')}${amtIn('close', 'Closing reading')}${amtIn('rate', 'Rate per unit (₹)', settings.elecRate ?? 15.55)}</div>
@@ -1331,18 +1419,19 @@ async function elecSheet(room0 = '', per0 = ymAdd(today().slice(0, 7), -1)) {
   const q = s => m.querySelector(s); let people = [];
   const ticked = () => people.filter((_, i) => q(`[data-p="${i}"]`)?.checked);
   const calc = () => {
-    const units = num(num(val(m, 'close')) - num(val(m, 'open'))), total = num(units * num(val(m, 'rate'))), n = ticked().length;
-    const ok = val(m, 'open') !== '' && val(m, 'close') !== '' && units >= 0 && n;
-    q('[data-sum]').textContent = ok ? `${units} units = ${rs(total)} ÷ ${n}` : 'Each person pays'; q('[data-share]').textContent = ok ? rs(Math.round(total / n)) : '—';
-    return ok ? { units, total, n, share: Math.round(total / n) } : null;
+    const per = val(m, 'per'), units = num(num(val(m, 'close')) - num(val(m, 'open'))), total = num(units * num(val(m, 'rate'))), who = ticked(), all = who.reduce((t, e) => t + daysIn(e, per), 0);
+    const ok = val(m, 'open') !== '' && val(m, 'close') !== '' && units >= 0 && all, share = e => Math.round(total * daysIn(e, per) / all);
+    people.forEach((e, i) => { q(`[data-sh="${i}"]`).textContent = ok && who.includes(e) ? rs(share(e)) : '—'; });
+    q('[data-sum]').textContent = ok ? `${units} units × ${rs(val(m, 'rate'))}` : 'Room bill'; q('[data-share]').textContent = ok ? rs(total) : '—';
+    return ok ? { units, total, n: who.length, all, share } : null;
   };
   const load = () => {
     const room = val(m, 'room'), per = val(m, 'per'), ym = ymAdd(per, 1), same = all.filter(e => room && roomKey(e.data.room) === room);
     people = same.filter(e => inRoomIn(e, per)).sort((a, b) => !!a.out - !!b.out);
-    q('[data-who]').innerHTML = people.map((e, i) => `<label class="agree" style="margin-top:8px"><input type="checkbox" data-p="${i}"${e.out ? '' : ' checked'}><span>${esc(e.data.name)} <small class="note">${esc(e.no)}${e.out ? ` · left ${fmtDate(e.out.date)}: tick only to count him in the sharing. His check-out is not changed` : billOf(e, ym).elec ? ` · ${rs(billOf(e, ym).elec)} already added, will be replaced` : ''}</small></span></label>`).join('') || `<p class="note">${room ? 'Nobody stayed in this room in that month.' : 'Choose the room first.'}</p>`;
+    q('[data-who]').innerHTML = people.map((e, i) => { const n = daysIn(e, per), was = billOf(e, ym).elec;
+      return `<label class="agree" style="margin-top:8px;background:#f8fafc;border-color:var(--line)"><input type="checkbox" data-p="${i}" checked><span style="flex:1">${esc(e.data.name)} <small class="note">${n} day${n === 1 ? '' : 's'}${e.out ? `<br>left ${fmtDate(e.out.date)}, ${e.out.elec ? `${rs(e.out.elec)} electricity charged at check-out` : 'no electricity charged at check-out'}. Not billed again` : was ? `<br>${rs(was)} already added, will be replaced` : ''}</small></span><b data-sh="${i}"></b></label>`; }).join('') || `<p class="note">${room ? 'Nobody stayed in this room in that month.' : 'Choose the room first.'}</p>`;
     // this month's saved reading, or the last closing reading of the room
-    const reads = same.flatMap(e => Object.entries(e.acct?.bills || {}).filter(([, b]) => b.meter).map(([y, b]) => ({ y, ...b.meter })));
-    const cur = reads.find(r => r.y === ym), prev = reads.filter(r => r.y < ym).sort((a, b) => a.y < b.y ? 1 : -1)[0];
+    const reads = readingsOf(same), cur = reads.find(r => r.y === ym), prev = reads.find(r => r.y < ym);
     q('[data-k=open]').value = cur?.open ?? prev?.close ?? ''; q('[data-k=close]').value = cur?.close ?? '';
     q('[data-from]').textContent = cur ? 'This reading is already saved. Saving again replaces it.' : prev ? `Opening reading is taken from ${ymName(ymAdd(prev.y, -1))}.` : '';
     calc();
@@ -1355,20 +1444,61 @@ async function elecSheet(room0 = '', per0 = ymAdd(today().slice(0, 7), -1)) {
     if (close < open) return alert('The closing reading is less than the opening reading. Please check.');
     if (!stay.length) return alert('Please tick at least one person who is staying.');
     const r = calc();
-    const less = stay.find(e => { const b = billOf(e, ym); return b.rent + r.share + b.late < b.paid; });
+    const less = stay.find(e => { const b = billOf(e, ym); return b.rent + r.share(e) + b.late < b.paid; });
     if (less) return alert(`${less.data.name} has already paid more than the new bill. Cancel the wrong payment first.`);
-    if (!confirm(`Room ${val(m, 'room')}, ${ymName(per)}: ${r.units} units = ${rs(r.total)}\n\nAdd ${rs(r.share)} to:\n${stay.map(e => e.data.name).join('\n')}`)) return;
+    if (!confirm(`Room ${val(m, 'room')}, ${ymName(per)}: ${r.units} units = ${rs(r.total)}\n\nAdd to their bills:\n${stay.map(e => `${e.data.name}: ${rs(r.share(e))} (${daysIn(e, per)} days)`).join('\n')}`)) return;
     saving(ev.currentTarget, async () => {
       settings.elecRate = rate; saveSettings();
       for (const e of stay) await updateEntry(e.id, x => {
         x.acct ??= { bills: {}, pays: [] }; const b = billOf(x, ym);
-        x.acct.bills[ym] = { rent: b.rent, late: b.late, elec: r.share, meter: { open, close, rate, n: r.n } };
+        x.acct.bills[ym] = { rent: b.rent, late: b.late, elec: r.share(e), meter: { open, close, rate, n: r.n, days: daysIn(e, per), all: r.all } };
       });
       m.remove(); refreshLists();
     });
   };
 }
 $('#elecBtn').onclick = () => elecSheet();
+
+/* ---------------- monthly bill on WhatsApp ----------------
+   A web page cannot send by itself: it opens the chat with the bill written. `sent` remembers whose chat was opened this month. */
+const BILLKEY = 'primestay.bills.v1';
+const sent = JSON.parse(localStorage.getItem(BILLKEY) || '{}');
+const sentKey = e => e.id + '|' + today().slice(0, 7);
+const toBill = all => all.filter(e => !e.out && unpaidOf(e) > 0).sort((a, b) => roomKey(a.data.room).localeCompare(roomKey(b.data.room), 'en', { numeric: true }));
+function billText(e) {
+  const bills = billsOf(e).filter(b => b.bal > 0), last = bills.at(-1), late = bills[0].due < today(), pg = settings;
+  const part = b => [`*${ymName(ymAdd(b.ym, -1))}*`, `Rent${b.days ? ` (${b.days.days} days, ${fmtDate(e.data.doj)} to ${fmtDate(b.days.last)})` : ''}: ${rs(b.rent)}`,
+    b.elec ? `Electricity: ${rs(b.elec)}${b.meter ? `\n(room used ${num(b.meter.close - b.meter.open)} units${b.meter.all ? `; your share is ${b.meter.days} of ${b.meter.all} days stayed by all in the room` : ''})` : ''}` : '', b.late ? `Late fee: ${rs(b.late)}` : '', b.paid ? `Already paid: −${rs(b.paid)}` : ''].filter(Boolean).join('\n');
+  return `Dear ${e.data.name}, 🙏\n\nYour ${pg.name} bill\nEntry no: ${e.no} · Room ${e.data.room}\n\n${bills.map(part).join('\n\n')}\n\n*Total to pay: ${rs(unpaidOf(e))}*\n` +
+    (late ? `The due date was ${fmtDate(bills[0].due)}. Please pay as soon as possible.` : `Please pay on or before ${fmtDate(last.due)}.`) +
+    `\n\nPlease pay only to ${pg.name}: UPI / QR code, bank transfer, card or cash at the reception.\nThank you.${pg.phone ? '\n📞 ' + pg.phone : ''}`;
+}
+async function billSheet() {
+  const list = toBill(await allEntries()); if (!list.length) return alert('Nobody has a bill to pay now.');
+  const m = sheet(`<h2>Send bills on WhatsApp</h2><p class="sub">Tap Send, press the send arrow in WhatsApp, then come back here for the next person.</p><p data-n style="font-weight:600"></p><div data-l></div>
+    <div class="actions"><button class="btn ghost" data-x>Close</button></div>`);
+  const draw = () => {
+    const next = list.find(e => !sent[sentKey(e)]); m.querySelector('[data-n]').textContent = `${list.filter(e => sent[sentKey(e)]).length} of ${list.length} opened`;
+    m.querySelector('[data-l]').innerHTML = list.map(e => { const at = sent[sentKey(e)], no = billsOf(e).some(b => b.bal > 0 && b.noElec);
+      return `<div class="row"><div class="who"><b>${esc(e.data.name)}</b>${at ? '<span class="tag ok">✓ opened</span>' : ''}<small>Room ${esc(e.data.room)} · ${esc(e.data.mobile)}${at ? ` · ${fmtTime(at)}` : ''}${no ? '<br><span style="color:var(--bad)">electricity not added</span>' : ''}</small></div><b>${rs(unpaidOf(e))}</b>
+        <button class="btn small ${e === next ? 'wa' : 'ghost'}" data-send="${e.id}">${at ? 'Send again' : 'Send'}</button></div>`; }).join('');
+    m.querySelectorAll('[data-send]').forEach(b => b.onclick = () => { const e = list.find(x => x.id === b.dataset.send);
+      if (!sent[sentKey(e)] && billsOf(e).some(x => x.bal > 0 && x.noElec) && !confirm(`Electricity is not added for ${e.data.name}. Send the bill without it?`)) return;
+      window.open(`https://wa.me/${waNumber(e.data.mobile)}?text=${encodeURIComponent(billText(e))}`, '_blank');
+      for (const k of Object.keys(sent)) if (!k.endsWith(today().slice(0, 7))) delete sent[k];
+      sent[sentKey(e)] = Date.now(); localStorage.setItem(BILLKEY, JSON.stringify(sent)); draw(); refreshLists(); renderBillBar(); });
+  };
+  draw();
+}
+$('#billBtn').onclick = billSheet;
+let billBarRun = 0;
+async function renderBillBar() { // from the 1st, until every unpaid bill was opened in WhatsApp
+  const run = ++billBarRun, n = toBill(await allEntries()).filter(e => !sent[sentKey(e)]).length; if (run !== billBarRun) return;
+  const el = $('#billBar'), busy = !$('#v-pin').classList.contains('hidden') || !$('#v-accounts').classList.contains('hidden') || (!$('#v-entry').classList.contains('hidden') && step > 1 && step < 5);
+  el.className = !n || busy ? 'hidden' : 'bk wait';
+  el.innerHTML = `<b>Send ${ymName(ymAdd(today().slice(0, 7), -1))} bills</b><p>${n} ${n === 1 ? 'resident has' : 'residents have'} not been sent a bill this month.</p><button class="btn wa">Open Accounts</button>`;
+  el.querySelector('button').onclick = () => show('accounts');
+}
 
 /* ---------------- accounts page ---------------- */
 const isoOf = ms => { const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -1378,46 +1508,126 @@ function moneyMoves(all) { // every rupee that came in (+) or went out (−)
     const who = { no: e.no, name: e.data.name, room: e.data.room }, add = (date, kind, mode, amt) => amt && L.push({ ...who, date, kind, mode, amt });
     add(isoOf(e.created), 'Advance received', e.data.advanceMode, num(e.data.advance));
     for (const p of pays(e)) add(p.date, 'Rent and bills', p.mode, p.amt);
-    const s = e.out?.settle; if (s) add(s.date, e.out.refund > 0 ? 'Advance returned' : 'Balance at check-out', s.mode, e.out.refund > 0 ? -s.amt : s.amt);
+    const o = outOf(e); if (o?.got) add(o.got.date, 'Last bill at check-out', o.got.mode, o.got.amt); if (o?.settle) add(o.settle.date, 'Advance returned', o.settle.mode, -o.settle.amt);
   }
+  for (const x of expenses) if (!x.void) L.push({ no: '', name: x.cat, room: '', note: x.note, date: x.date, kind: 'Expense', mode: x.mode, amt: -x.amt });
   return L.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 }
+// Advance money belongs to the residents, so it is not income. The part kept at check-out becomes income then.
+function monthFigures(all, ym) {
+  const mv = moneyMoves(all).filter(x => x.date.startsWith(ym)), of = k => num(mv.filter(x => x.kind === k).reduce((t, x) => t + x.amt, 0));
+  const kept = num(all.filter(e => e.out?.date.startsWith(ym)).reduce((t, e) => t + outOf(e).kept, 0));
+  const cats = [...new Set(mv.filter(x => x.kind === 'Expense').map(x => x.name))].map(c => [c, num(mv.filter(x => x.kind === 'Expense' && x.name === c).reduce((t, x) => t - x.amt, 0))]).sort((a, b) => b[1] - a[1]);
+  const rent = of('Rent and bills'), bal = of('Last bill at check-out'), spent = num(-of('Expense')), income = num(rent + bal + kept);
+  return { mv, rent, bal, kept, cats, spent, income, net: num(income - spent), advIn: of('Advance received'), advOut: num(-of('Advance returned')) };
+}
+let acTab = 'over';
+$$('[data-actab]').forEach(b => b.onclick = () => { acTab = b.dataset.actab; renderAccounts(); });
+$$('[data-mon]').forEach(b => b.onclick = () => { $('#acMonth').value = ymAdd($('#acMonth').value || today().slice(0, 7), +b.dataset.mon); renderAccounts(); });
 async function renderAccounts() {
+  const inp = $('#acMonth'); if (!inp.value) inp.value = today().slice(0, 7);
+  const sel = inp.value;
+  $$('[data-actab]').forEach(b => b.classList.toggle('on', b.dataset.actab === acTab)); $$('[data-ac]').forEach(d => d.classList.toggle('hidden', d.dataset.ac !== acTab));
   const all = await allEntries(), stay = all.filter(e => !e.out), sum = (l, f) => num(l.reduce((t, x) => t + f(x), 0));
-  const open = all.filter(e => e.out && e.out.refund && !e.out.settle), back = open.filter(e => e.out.refund > 0);
+  const open = all.filter(e => toCollect(e) || toReturn(e)), back = open.filter(toReturn);
   const due = stay.map(e => ({ e, bills: billsOf(e).filter(b => b.bal > 0) })).filter(x => x.bills.length).sort((a, b) => a.bills[0].ym < b.bills[0].ym ? -1 : 1);
-  const tile = (l, v, s, bad) => `<div class="tile${bad ? ' bad' : ''}"><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
-  const held = sum(stay, e => num(e.data.advance)), toBack = sum(back, e => e.out.refund), rentDue = sum(due, x => sum(x.bills, b => b.bal));
-  $('#acTiles').innerHTML = tile('Advance money held', rs(held), `${stay.length} resident${stay.length === 1 ? '' : 's'} staying`) +
-    tile('Advance still to return', rs(toBack), `${back.length} checked out`, toBack > 0) + tile('Rent not paid yet', rs(rentDue), `${due.length} resident${due.length === 1 ? '' : 's'}`, rentDue > 0);
+  const tile = (l, v, s, bad) => `<div class="tile${bad === true ? ' bad' : bad ? ' ' + bad : ''}"><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
+  const held = sum(stay, e => num(e.data.advance)), toBack = sum(back, toReturn), rentDue = sum(due, x => sum(x.bills, b => b.bal));
+  $('#acTiles').innerHTML = tile('Advance money held', rs(held), `${stay.length} resident${stay.length === 1 ? '' : 's'} staying`, 'gold') +
+    tile('Advance still to return', rs(toBack), `${back.length} checked out`, toBack > 0) + tile('Rent not paid yet', rs(rentDue + sum(open, toCollect)), `${due.length + open.filter(toCollect).length} resident${due.length + open.filter(toCollect).length === 1 ? '' : 's'}`, rentDue + sum(open, toCollect) > 0);
+  const F = monthFigures(all, sel), lines = (t, l, tot) => `<div><h3>${t}</h3><table class="mt">${l.filter(([, v]) => v).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${rs(v)}</td></tr>`).join('') || '<tr><td class="note">Nothing yet</td><td></td></tr>'}<tr class="tot"><td>Total</td><td class="r">${rs(tot)}</td></tr></table></div>`;
+  $('#acPlT').textContent = `${ymName(sel)} summary`;
+  $('#acPl').innerHTML = tile('Income', rs(F.income), 'rent, electricity, charges', 'good') + tile('Expenses', rs(F.spent), 'paid by the PG', F.spent > 0) + tile(F.net < 0 ? 'Loss' : 'Profit', rs(Math.abs(F.net)), 'income minus expenses', F.net < 0 ? true : 'good');
+  $('#acPlList').innerHTML = lines('Income', [['Rent and bills received', F.rent], ['Last bills collected at check-out', F.bal], ['Charges kept from advances', F.kept]], F.income) + lines('Expenses', F.cats, F.spent);
+  const cb = stay.map(e => billsOf(e).find(b => b.ym === sel)).filter(Boolean), cT = sum(cb, b => b.total), cP = sum(cb, b => b.paid), pct = cT ? Math.round(cP / cT * 100) : 0;
+  $('#acColT').textContent = `${ymName(ymAdd(sel, -1))} rent collection`;
+  $('#acCol').innerHTML = cb.length ? `<div class="achead"><b style="font-size:20px">${rs(cP)} of ${rs(cT)}</b><b>${pct}%</b></div><div class="prog"><i style="width:${pct}%"></i></div><p class="note">${cb.filter(b => b.bal <= 0).length} of ${cb.length} residents staying now have paid in full. Due ${fmtDate(sel + '-05')}.</p>` : '<p class="note">No rent was due in this month.</p>';
+  const live = expenses.filter(x => x.date.startsWith(sel)).sort((a, b) => a.date < b.date ? 1 : -1);
+  $('#acExpT').textContent = `${ymName(sel)} expenses: ${rs(F.spent)}`;
+  $('#acExp').innerHTML = live.length ? `<table class="mt" style="margin-top:12px">${live.map(x => `<tr class="${x.void ? 'void' : ''}"><td>${fmtDate(x.date)}</td><td><b>${esc(x.cat)}</b><br><small class="note">${[x.note, x.mode].filter(Boolean).map(esc).join(' · ')}</small></td><td class="r">${rs(x.amt)}</td><td class="r">${x.void ? '<small class="note">cancelled</small>' : `<button class="btn ghost small" data-expvoid="${x.id}">Cancel</button>`}</td></tr>`).join('')}</table>` : '<p class="note">No expenses in this month yet.</p>';
+  $$('[data-expvoid]').forEach(b => b.onclick = () => { const x = expenses.find(y => y.id === b.dataset.expvoid); if (confirm(`Cancel this expense: ${x.cat} ${rs(x.amt)}? It stays in the list, crossed out, and is not counted.`)) { x.void = Date.now(); saveExpenses(); renderAccounts(); } });
   const row = (e, small, amt, pay) => `<div class="row"><img src="${e.shots.photo || ''}" alt=""><div class="who"><b>${esc(e.data.name)}</b><small>${esc(e.no)} · Room ${esc(e.data.room)} · ${esc(e.data.mobile)}<br>${small}</small></div><b>${amt}</b><div class="btns">${pay ? `<button class="btn small" data-paynow="${e.id}" data-ym="${pay}">Add payment</button>` : ''}<button class="btn ghost small" data-acct="${e.id}">Open</button></div></div>`;
   const noEl = bs => bs.some(b => b.noElec) ? ' · electricity not added' : '';
   $('#acDue').innerHTML = due.map(({ e, bills }) => { const late = daysBetween(bills[0].due, today()), part = sum(bills, b => b.paid);
     return row(e, `${bills.map(b => ymName(ymAdd(b.ym, -1))).join(', ')} · ${late > 0 ? `<b style="color:var(--bad)">${late} day${late === 1 ? '' : 's'} late</b>` : `due ${fmtDate(bills[0].due)}`}${part ? ` · ${rs(part)} paid` : ''}${noEl(bills)}`, rs(sum(bills, b => b.bal)), bills[0].ym); }).join('') || '<p class="note">Nobody has rent to pay now.</p>';
+  const bl = toBill(all), bn = bl.filter(e => !sent[sentKey(e)]).length;
+  $('#acBills').textContent = !bl.length ? 'Nobody has a bill to pay now.' : bn ? `${bn} of ${bl.length} still to send this month` : `✓ All ${bl.length} opened this month`; $('#billBtn').disabled = !bl.length;
   // everyone whose bill due this month is fully paid
-  const ymNow = today().slice(0, 7), done = stay.map(e => ({ e, b: billsOf(e).find(b => b.ym === ymNow) })).filter(x => x.b && x.b.bal <= 0);
-  $('#acPaidT').textContent = `Paid ${ymName(ymAdd(ymNow, -1))} rent (${done.length})`;
+  const ymNow = today().slice(0, 7), done = stay.map(e => ({ e, b: billsOf(e).find(b => b.ym === sel) })).filter(x => x.b && x.b.bal <= 0);
+  $('#acPaidT').textContent = `Paid ${ymName(ymAdd(sel, -1))} rent (${done.length})`;
   $('#acPaid').innerHTML = done.map(({ e, b }) => { const last = pays(e).filter(p => p.ym === b.ym).at(-1);
     return row(e, `${last ? `paid ${fmtDate(last.date)} · ${esc(last.mode)}` : 'nothing to pay'}${b.elec ? ` · with electricity ${rs(b.elec)}` : noEl([b])}`, rs(b.paid)); }).join('') || '<p class="note">Nobody yet.</p>';
   $$('#acDue [data-paynow]').forEach(b => b.onclick = async () => paySheet(await getEntry(b.dataset.paynow), b.dataset.ym, refreshLists));
   // rooms whose electricity for last month is still missing
   const wait = [...new Set(stay.filter(e => { const b = billsOf(e).find(b => b.ym === ymNow); return b?.noElec; }).map(e => roomKey(e.data.room)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   $('#acElec').innerHTML = wait.length ? `<p><b>${ymName(ymAdd(ymNow, -1))} not added yet:</b></p><div class="tabs">${wait.map(r => `<button data-room="${esc(r)}">Room ${esc(r)}</button>`).join('')}</div>` : stay.some(e => billsOf(e).some(b => b.ym === ymNow)) ? `<p style="color:var(--ok);font-weight:600">✓ ${ymName(ymAdd(ymNow, -1))} is added for every room.</p>` : '';
+  const seen = new Set(), rd = all.flatMap(e => { const t = e.acct?.bills?.[sel]?.meter, r = roomKey(e.data.room); if (!t || seen.has(r)) return []; seen.add(r); return [{ r, ...t }]; }).sort((a, b) => a.r.localeCompare(b.r, 'en', { numeric: true }));
+  $('#acElecDone').innerHTML = rd.length ? `<h3>${ymName(ymAdd(sel, -1))} readings</h3><table class="mt"><tr><th>Room</th><th class="r">Opening</th><th class="r">Closing</th><th class="r">Units</th><th class="r">Bill</th></tr>${rd.map(t => `<tr><td><b>${esc(t.r)}</b></td><td class="r">${t.open}</td><td class="r">${t.close}</td><td class="r">${num(t.close - t.open)}</td><td class="r">${rs((t.close - t.open) * t.rate)}</td></tr>`).join('')}</table>` : '';
   $$('#acElec [data-room]').forEach(b => b.onclick = () => elecSheet(b.dataset.room));
   $('#acBackCard').classList.toggle('hidden', !open.length);
-  $('#acBack').innerHTML = open.map(e => row(e, `left ${fmtDate(e.out.date)} · ${e.out.refund > 0 ? 'advance to return' : 'he has to pay'}`, rs(Math.abs(e.out.refund)))).join('');
+  $('#acBack').innerHTML = open.map(e => row(e, `left ${fmtDate(e.out.date)}<br>${[toCollect(e) && `<b style="color:var(--bad)">${rs(toCollect(e))} to collect from him</b>`, toReturn(e) && `${rs(toReturn(e))} advance to return`].filter(Boolean).join(' · ')}`, '')).join('');
   $$('#v-accounts [data-acct]').forEach(b => b.onclick = () => acctSheet(b.dataset.acct));
-  const inp = $('#acMonth'); if (!inp.value) inp.value = today().slice(0, 7);
-  const mv = moneyMoves(all).filter(x => x.date.startsWith(inp.value)), kinds = ['Advance received', 'Rent and bills', 'Balance at check-out', 'Advance returned'];
+  const { mv, kept } = F, kinds = ['Advance received', 'Rent and bills', 'Last bill at check-out', 'Advance returned', 'Expense'];
   const modes = [...PAY_MODES, ...new Set(mv.map(x => x.mode).filter(x => !PAY_MODES.includes(x)))];
   const table = (head, keys, k) => { const r = keys.map(x => [x, mv.filter(y => y[k] === x)]).filter(([, l]) => l.length);
     return `<h3>${head}</h3><table class="mt">${r.map(([x, l]) => `<tr><td>${esc(x || 'Not recorded')}</td><td class="r">${rs(sum(l, y => y.amt))}</td></tr>`).join('')}<tr class="tot"><td>Total (in minus out)</td><td class="r">${rs(sum(mv, y => y.amt))}</td></tr></table>`; };
-  const kept = all.filter(e => e.out?.date.startsWith(inp.value) && e.out.refund >= 0).reduce((t, e) => t + e.out.total, 0) + all.filter(e => e.out?.date.startsWith(inp.value) && e.out.refund < 0).reduce((t, e) => t + e.out.advance, 0);
   $('#acMoney').innerHTML = !mv.length && !kept ? '<p class="note">No money came in or went out in this month.</p>' : table('What it was for', kinds, 'kind') + table('How it was paid', modes, 'mode') +
-    (kept ? `<p class="note">Kept from advances of residents who left this month: <b>${rs(kept)}</b> (rent, bills and charges). This money was already received as advance, so it is not added again.</p>` : '') +
-    `<h3>Each payment</h3><table class="mt">${mv.map(x => `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.name)}</b> <small class="note">${esc(x.no)} · Room ${esc(x.room)}</small><br>${x.kind} · ${esc(x.mode)}</td><td class="r"${x.amt < 0 ? ' style="color:var(--bad)"' : ''}>${rs(x.amt)}</td></tr>`).join('')}</table>`;
+    (kept ? `<p class="note">Charges kept from the advance of residents who left this month: <b>${rs(kept)}</b>. This money was already received as advance, so it is not added again.</p>` : '') +
+    `<h3>Each payment</h3><table class="mt">${mv.map(x => `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.name)}</b> <small class="note">${x.no ? `${esc(x.no)} · Room ${esc(x.room)}` : esc(x.note || '')}</small><br>${x.kind} · ${esc(x.mode)}</td><td class="r"${x.amt < 0 ? ' style="color:var(--bad)"' : ''}>${rs(x.amt)}</td></tr>`).join('')}</table>`;
 }
 $('#acMonth').onchange = renderAccounts;
+$('#expBtn').onclick = () => {
+  const sel = $('#acMonth').value, m = sheet(`<h2>Add expense</h2><p class="sub">Money the PG paid out.</p><div class="grid">
+    <label class="f">What for<select data-k="cat"><option value="">— Select —</option>${EXP_CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>${amtIn('amt', 'Amount (₹)')}
+    <label class="f">Paid by<select data-k="mode">${modeOpts}</select></label><label class="f">Date paid<input data-k="date" type="date" max="${today()}" value="${today().startsWith(sel) ? today() : ''}"></label>
+    <label class="f full">Note<input data-k="note" placeholder="bill no., shop or person"></label></div>
+    <div class="actions"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>✓ Save</button></div>`);
+  m.querySelector('[data-s]').onclick = () => {
+    const amt = num(val(m, 'amt')), cat = val(m, 'cat'), mode = val(m, 'mode'), date = val(m, 'date'), note = val(m, 'note');
+    if (!cat) return alert('Please select what it was for.');
+    if (badAmt(m, ['amt']) || !amt) return alert('Please check the amount.');
+    if (!mode) return alert('Please select how it was paid.');
+    if (!goodDate(date)) return alert('Please check the date. It cannot be in the future.');
+    if (cat === 'Other' && !note) return alert('Please write a note for "Other".');
+    expenses.push({ id: 'x' + Date.now(), date, cat, amt, mode, note, at: Date.now() }); saveExpenses(); m.remove(); $('#acMonth').value = date.slice(0, 7); renderAccounts();
+  };
+};
+
+/* ---------------- monthly report (PDF) ---------------- */
+async function reportPages(ym) {
+  const all = await allEntries(), F = monthFigures(all, ym), W = 1240, H = 1754, M = 84, CW = W - 2 * M, NAVY = '#2b2f8f', GOLD = '#c9a24a', INK = '#1f2937', GREY = '#6b7280';
+  const f = (px, w = 400) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, mark = await loadImg(MARK), word = await loadImg(WORDMARK), pages = []; let c, y;
+  const cut = (t, w) => { t = String(t); if (c.measureText(t).width <= w) return t; while (t && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  const text = (t, x, yy, font, color = INK, align = 'left', w = CW) => { c.font = font; c.fillStyle = color; c.textAlign = align; c.fillText(cut(t, w), x, yy); };
+  const page = () => { const k = document.createElement('canvas'); k.width = W; k.height = H; c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); pages.push(k);
+    const h = pages.length === 1 ? 190 : 90; c.fillStyle = NAVY; c.fillRect(0, 0, W, h); c.fillStyle = GOLD; c.fillRect(0, h, W, 7);
+    const mh = h - 50, mw = mark.width * mh / mark.height, wh = pages.length === 1 ? 46 : 26; c.drawImage(mark, M, 25, mw, mh); c.drawImage(word, M + mw + 26, (h - wh) / 2, word.width * wh / word.height, wh);
+    text('Monthly accounts', W - M, pages.length === 1 ? 88 : 42, f(pages.length === 1 ? 34 : 22, 700), '#fff', 'right', 420); text(ymName(ym), W - M, pages.length === 1 ? 130 : 70, f(pages.length === 1 ? 27 : 19), '#e9c86e', 'right', 420); y = h + 60; };
+  const need = h => { if (y + h > H - 110) page(); };
+  const head = (t, keep = 110) => { need(keep); y += 14; text(t.toUpperCase(), M, y, f(21, 700), NAVY); c.fillStyle = GOLD; c.fillRect(M, y + 12, CW, 2); y += 48; };
+  const line = (a, b, { bold, color = INK } = {}) => { need(40); if (bold) { c.fillStyle = '#eef2ff'; c.fillRect(M, y - 29, CW, 42); } text(a, M + 12, y, f(22, bold ? 700 : 400), color, 'left', CW - 260); text(b, W - M - 12, y, f(22, bold ? 700 : 500), color, 'right', 240); y += 42; };
+  page();
+  const box = (i, l, v, color) => { const w = (CW - 40) / 3, x = M + i * (w + 20); c.fillStyle = '#f8fafc'; c.fillRect(x, y - 20, w, 128); c.fillStyle = color; c.fillRect(x, y - 20, 7, 128); text(l, x + 28, y + 20, f(20), GREY); text(v, x + 28, y + 76, f(40, 700), color, 'left', w - 40); };
+  box(0, 'Income', rs(F.income), '#15803d'); box(1, 'Expenses', rs(F.spent), '#b91c1c'); box(2, F.net < 0 ? 'Loss' : 'Profit', rs(Math.abs(F.net)), F.net < 0 ? '#b91c1c' : NAVY); y += 150;
+  head('Income'); for (const [k, v] of [['Rent and bills received', F.rent], ['Last bills collected at check-out', F.bal], ['Charges kept from advances', F.kept]]) if (v) line(k, rs(v)); line('Total income', rs(F.income), { bold: 1 });
+  head('Expenses'); for (const [k, v] of F.cats) line(k, rs(v)); line('Total expenses', rs(F.spent), { bold: 1 });
+  const end = [ymAdd(ym, 1) + '-01', today()].sort()[0], past = ym < today().slice(0, 7), inThen = all.filter(e => isoOf(e.created) < end || (!past && isoOf(e.created) <= today())).filter(e => !e.out || (past ? e.out.date >= end : false));
+  head('Advance money (belongs to residents, not income)', 220); line('Received this month', rs(F.advIn)); line('Returned this month', rs(F.advOut)); line(`Held for ${inThen.length} resident${inThen.length === 1 ? '' : 's'} ${past ? 'at the month end' : `on ${fmtDate(today())}`}`, rs(inThen.reduce((t, e) => t + num(e.data.advance), 0)), { bold: 1 });
+  const wait = all.filter(toReturn); if (wait.length) line(`Still to return to ${wait.length} who left`, rs(wait.reduce((t, e) => t + toReturn(e), 0)));
+  const due = all.filter(e => !e.out && unpaidOf(e) > 0);
+  head(`Rent not paid on ${fmtDate(today())}`); for (const e of due) line(`${e.data.name} · Room ${e.data.room} · ${billsOf(e).filter(b => b.bal > 0).map(b => ymName(ymAdd(b.ym, -1))).join(', ')}`, rs(unpaidOf(e))); const left = all.filter(toCollect); for (const e of left) line(`${e.data.name} · left ${fmtDate(e.out.date)} · last bill`, rs(toCollect(e))); line('Total not paid', rs(due.reduce((t, e) => t + unpaidOf(e), 0) + left.reduce((t, e) => t + toCollect(e), 0)), { bold: 1 });
+  head('Every payment'); if (!F.mv.length) line('No payments in this month', '');
+  for (const x of [...F.mv].reverse()) { need(40); text(fmtDate(x.date), M + 12, y, f(20), GREY); text(x.no ? `${x.name} (${x.no})` : `${x.name}${x.note ? ` · ${x.note}` : ''}`, M + 170, y, f(20, 600), INK, 'left', 350); text(`${x.kind} · ${x.mode}`, M + 535, y, f(20), INK, 'left', 395); text(rs(x.amt), W - M - 12, y, f(20, 600), x.amt < 0 ? '#b91c1c' : INK, 'right', 160); c.fillStyle = '#e5e7eb'; c.fillRect(M, y + 13, CW, 1); y += 40; }
+  line('In minus out, with advances', rs(F.mv.reduce((t, x) => t + x.amt, 0)), { bold: 1 });
+  pages.forEach((k, i) => { c = k.getContext('2d'); text(`${settings.name} · made on ${fmtTime(Date.now())}`, M, H - 50, f(17), GREY); text(`Page ${i + 1} of ${pages.length}`, W - M, H - 50, f(17), GREY, 'right'); });
+  return pages;
+}
+$('#acReport').onclick = ev => saving(ev.currentTarget, async () => {
+  const ym = $('#acMonth').value, pages = await reportPages(ym), jpgs = await Promise.all(pages.map(k => new Promise(r => k.toBlob(b => r(b.arrayBuffer()), 'image/jpeg', .88))));
+  const file = new File([buildPdf(jpgs, pages[0].width, pages[0].height)], `${settings.name} accounts ${ymName(ym)}.pdf`.replace(/[\\/:*?"<>|]/g, ''), { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: file.name }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  download(file.name, file); alert("The report is saved in the tablet's Downloads.");
+});
 $('#acCsv').onclick = async () => {
   const q = v => { v = String(v ?? ''); return `"${(/^[=+@-]/.test(v) && isNaN(v) ? "'" + v : v).replace(/"/g, '""')}"`; };
   const rows = [['Date', 'Entry', 'Name', 'Room', 'What for', 'Paid by', 'Amount (Rs.)'], ...moneyMoves(await allEntries()).map(x => [fmtDate(x.date), x.no, x.name, x.room, x.kind, x.mode, x.amt])];
@@ -1431,9 +1641,9 @@ function download(name, blob) {
 $('#exportBtn').onclick = backupNow;
 $('#csvBtn').onclick = async () => {
   const all = await allEntries();
-  const cols = ['no', ...FIELDS.map(f => f.k)], head = ['Entry', ...FIELDS.map(f => f.l), 'Status', 'Check-out date', 'Deducted from advance', 'Advance to return', 'Advance returned on'];
+  const cols = ['no', ...FIELDS.map(f => f.k)], head = ['Entry', ...FIELDS.map(f => f.l), 'Status', 'Check-out date', 'Last bill', 'Last bill collected on', 'Charges kept from advance', 'Advance to return', 'Advance returned on'];
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.map(q).join(','), ...all.map(e => cols.map(c => q(c === 'no' ? e.no : (c === 'aadhaar' ? "'" + e.data[c] : e.data[c]))).concat((e.out ? ['Checked out', fmtDate(e.out.date), e.out.total, Math.max(0, e.out.refund), e.out.refund > 0 && e.out.settle ? fmtDate(e.out.settle.date) : ''] : ['Staying', '', '', '', '']).map(q)).join(','))];
+  const lines = [head.map(q).join(','), ...all.map(e => cols.map(c => q(c === 'no' ? e.no : (c === 'aadhaar' ? "'" + e.data[c] : e.data[c]))).concat((o => o ? ['Checked out', fmtDate(o.date), o.collect, o.got ? fmtDate(o.got.date) : '', o.kept, o.refund, o.settle ? fmtDate(o.settle.date) : ''] : ['Staying', '', '', '', '', '', ''])(outOf(e)).map(q)).join(','))];
   download(`primestay-register-${today()}.csv`, new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
 };
 $('#importIn').onchange = async ev => {
@@ -1445,8 +1655,10 @@ $('#importIn').onchange = async ev => {
       if (!have.has(e.id)) { await putEntry(e); n++; }
       else if ((e.updated || 0) > have.get(e.id)) { await putEntry(e); m++; } // the backup has newer payments or check-out
     }
+    for (const x of j.expenses || []) { const k = expenses.findIndex(y => y.id === x.id); if (k < 0) { expenses.push(x); m++; } else if ((x.void || 0) > (expenses[k].void || 0)) { expenses[k] = x; m++; } }
+    localStorage.setItem(EXPKEY, JSON.stringify(expenses));
     if (j.settings && confirm('Also restore settings (PG name, rules, entry number) from the backup?')) { Object.assign(settings, j.settings); saveSettings(); applyBrand(); }
-    alert(`Restored ${n} new entr${n === 1 ? 'y' : 'ies'}.${m ? ` Updated ${m} with newer details.` : ''}`); renderRegister();
+    alert(`Restored ${n} new entr${n === 1 ? 'y' : 'ies'}.${m ? ` Updated ${m} other record${m === 1 ? '' : 's'}.` : ''}`); renderRegister();
   } catch (err) { alert('Restore failed: ' + err.message); }
 };
 
@@ -1550,7 +1762,7 @@ function show(view) {
   if (view === 'accounts') renderAccounts();
   if (view === 'settings') loadSettingsView();
   if (view === 'pin') { $('#pinIn').value = ''; setTimeout(() => $('#pinIn').focus(), 50); }
-  renderBk();
+  renderBk(); renderBillBar();
   if (view === 'entry') unlocked = false; // lock again when the tab goes back to a resident
 }
 $$('.bar nav button').forEach(b => b.onclick = () => {
